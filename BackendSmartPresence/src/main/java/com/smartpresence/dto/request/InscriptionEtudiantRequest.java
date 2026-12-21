@@ -27,7 +27,10 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class InscriptionEtudiantRequest {
 
-    @NotBlank(message = "Le numéro CENOU est obligatoire")
+    /**
+     * Exigé seulement quand l'administration a activé le numéro CENOU à l'inscription
+     * ({@code ParametreEtablissement#inscriptionCenouActive}) ; ignoré sinon.
+     */
     @Size(max = 50, message = "Le numéro CENOU ne peut pas dépasser 50 caractères")
     private String numeroCenou;
 

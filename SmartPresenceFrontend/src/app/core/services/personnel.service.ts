@@ -4,9 +4,13 @@ import { Observable } from 'rxjs';
 import { API, extraireDonnees } from '../api';
 import { ApiResponse } from '../models/api.model';
 import {
+  ComptePersonnel,
+  Departement,
   EnrolementRequest,
   Personnel,
   PersonnelRequest,
+  Poste,
+  PosteRequest,
   TypePersonnel,
 } from '../models/personnel.model';
 
@@ -49,6 +53,42 @@ export class PersonnelService {
   enroler(id: string, demande: EnrolementRequest): Observable<Personnel> {
     return extraireDonnees(
       this.http.post<ApiResponse<Personnel>>(`${this.base}/${id}/enrolement`, demande),
+    );
+  }
+
+  /** Crée l'accès de l'agent ; le mot de passe initial n'est renvoyé qu'ici. */
+  ouvrirCompte(id: string): Observable<ComptePersonnel> {
+    return extraireDonnees(
+      this.http.post<ApiResponse<ComptePersonnel>>(`${this.base}/${id}/compte`, null),
+    );
+  }
+
+  fermerCompte(id: string): Observable<Personnel> {
+    return extraireDonnees(this.http.delete<ApiResponse<Personnel>>(`${this.base}/${id}/compte`));
+  }
+
+  // ---- Organigramme ----
+
+  listerPostes(): Observable<Poste[]> {
+    return extraireDonnees(this.http.get<ApiResponse<Poste[]>>(`${API}/postes`));
+  }
+
+  creerPoste(poste: PosteRequest): Observable<Poste> {
+    return extraireDonnees(this.http.post<ApiResponse<Poste>>(`${API}/postes`, poste));
+  }
+
+  modifierPoste(id: number, poste: PosteRequest): Observable<Poste> {
+    return extraireDonnees(this.http.put<ApiResponse<Poste>>(`${API}/postes/${id}`, poste));
+  }
+
+  supprimerPoste(id: number): Observable<void> {
+    return extraireDonnees(this.http.delete<ApiResponse<void>>(`${API}/postes/${id}`));
+  }
+
+  /** DER de l'établissement (lecture publique). */
+  listerDepartements(): Observable<Departement[]> {
+    return extraireDonnees(
+      this.http.get<ApiResponse<Departement[]>>(`${API}/referentiel/departements`),
     );
   }
 

@@ -13,6 +13,20 @@
       "port": 4200
     },
     {
+      "name": "smartpresence-web-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "SmartPresenceFrontend",
+        "run",
+        "start",
+        "--",
+        "--proxy-config",
+        "proxy.local.conf.json"
+      ],
+      "port": 4200
+    },
+    {
       "name": "smartpresence-mobile-web",
       "runtimeExecutable": "python",
       "runtimeArgs": [
@@ -25,6 +39,16 @@
         "SmartPresenceMobile/build/web"
       ],
       "port": 5002
+    },
+    {
+      "name": "smartpresence-backend",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:SPRING_PROFILES_ACTIVE='local'; Set-Location BackendSmartPresence; .\\mvnw.cmd spring-boot:run"
+      ],
+      "port": 8080
     }
   ]
 }

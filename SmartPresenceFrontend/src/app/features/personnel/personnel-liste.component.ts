@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { messageErreur } from '../../core/api';
 import {
+  ComptePersonnel,
+  Departement,
   Personnel,
+  Poste,
   TYPES_PERSONNEL,
   TypePersonnel,
   initialesAgent,
@@ -10,6 +13,12 @@ import {
   nomComplet,
 } from '../../core/models/personnel.model';
 import { PersonnelService } from '../../core/services/personnel.service';
+import { AuthService } from '../../core/services/auth.service';
+import { ModaleComponent } from '../../shared/ui/modale.component';
+import { AgentDialogComponent } from './agent-dialog.component';
+import { OrganigrammeComponent } from './organigramme.component';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { EtatComponent } from '../../shared/ui/etat.component';
 import { IconeComponent } from '../../shared/ui/icone.component';
 import {
@@ -30,7 +39,15 @@ type FiltreEnrolement = 'TOUS' | 'ENROLES' | 'NON_ENROLES';
   selector: 'sp-personnel-liste',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, IconeComponent, EtatComponent, EnrolementDialogComponent],
+  imports: [
+    FormsModule,
+    IconeComponent,
+    EtatComponent,
+    EnrolementDialogComponent,
+    AgentDialogComponent,
+    OrganigrammeComponent,
+    ModaleComponent,
+  ],
   template: `
     <div class="flex flex-col gap-[18px]">
       <div class="flex flex-wrap items-end gap-5">
@@ -45,7 +62,30 @@ type FiltreEnrolement = 'TOUS' | 'ENROLES' | 'NON_ENROLES';
           <sp-icone nom="rafraichir" [taille]="16" [epaisseur]="1.7" />
           Actualiser
         </button>
+        <button type="button" class="btn btn-primaire shrink-0" (click)="ouvrirAgent(null)">
+          <sp-icone nom="plus" [taille]="16" [epaisseur]="2" />
+          Ajouter un agent
+        </button>
       </div>
+
+      <div class="flex gap-1 border-b border-line-soft" role="tablist">
+        @for (o of onglets; track o.cle) {
+          <button
+            type="button"
+            role="tab"
+            class="-mb-px border-b-2 px-3.5 py-2 text-[13px] font-medium transition-colors"
+            [class]="onglet() === o.cle ? 'border-royal-600 text-royal-700' : 'border-transparent text-ink-subtle hover:text-ink'"
+            [attr.aria-selected]="onglet() === o.cle"
+            (click)="onglet.set(o.cle)"
+          >
+            {{ o.libelle }}
+          </button>
+        }
+      </div>
+
+      @if (onglet() === 'ORGANIGRAMME') {
+        <sp-organigramme [postes]="postes()" [modifiable]="estAdmin" (change)="charger()" />
+      } @else {
 
       @if (nonEnroles() > 0 && !chargement()) {
         <div class="flex flex-wrap items-center gap-3.5 rounded-[12px] border border-alerte-line bg-[#FFF9EC] px-4 py-3.5">
@@ -165,7 +205,7 @@ type FiltreEnrolement = 'TOUS' | 'ENROLES' | 'NON_ENROLES';
                 <tr>
                   <th class="th !pl-[18px]">Agent</th>
                   <th class="th">Catégorie</th>
-                  <th class="th">Service</th>
+                  <th class="th">Poste et supérieur</th>
                   <th class="th">Contact</th>
                   <th class="th">Empreinte</th>
                   <th class="th">État</th>
@@ -195,7 +235,23 @@ type FiltreEnrolement = 'TOUS' | 'ENROLES' | 'NON_ENROLES';
                         {{ libelleType(agent.type) }}
                       </span>
                     </td>
-                    <td class="td text-[#364057]">{{ agent.service || '—' }}</td>
+                    <td class="td">
+                      <span class="flex min-w-0 flex-col gap-0.5">
+                        <span class="truncate text-[12.5px] text-[#364057]">
+                          {{ agent.posteLibelle || 'Non positionné' }}
+                          @if (agent.departementLibelle) {
+                            <span class="text-ink-faint">· {{ agent.departementLibelle }}</span>
+                          }
+                        </span>
+                        @if (agent.superieurNom) {
+                          <span class="truncate text-[11px] text-ink-faint">
+                            Sup. : {{ agent.superieurNom }}
+                          </span>
+                        } @else if (agent.service) {
+                          <span class="truncate text-[11px] text-ink-faint">{{ agent.service }}</span>
+                        }
+                      </span>
+                    </td>
                     <td class="td">
                       <span class="flex flex-col gap-0.5">
                         <span class="truncate text-[12.5px] text-[#364057]">{{ agent.email || '—' }}</span>
@@ -235,7 +291,43 @@ type FiltreEnrolement = 'TOUS' | 'ENROLES' | 'NON_ENROLES';
                       </span>
                     </td>
                     <td class="td !pr-[18px]">
-                      <div class="flex items-center justify-end gap-2">
+                      <div class="flex flex-wrap items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          class="btn btn-secondaire !h-[30px] !px-2.5 !text-xs"
+                          (click)="ouvrirAgent(agent)"
+                          title="Modifier l'agent"
+                        >
+                          <sp-icone nom="crayon" [taille]="13" [epaisseur]="1.8" />
+                        </button>
+                        @if (agent.compteOuvert) {
+                          <button
+                            type="button"
+                            class="btn btn-secondaire !h-[30px] !px-3 !text-xs"
+                            [title]="agent.emailCompte || ''"
+                            (click)="fermerCompte(agent)"
+                            [disabled]="actionEnCours() === agent.id"
+                          >
+                            Fermer l'accès
+                          </button>
+                        } @else if (agent.actif) {
+                          <button
+                            type="button"
+                            class="btn btn-secondaire !h-[30px] !px-3 !text-xs"
+                            (click)="ouvrirCompte(agent)"
+                            [disabled]="actionEnCours() === agent.id"
+                          >
+                            Ouvrir un accès
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          class="btn btn-secondaire !h-[30px] !px-3 !text-xs"
+                          (click)="basculerActivite(agent)"
+                          [disabled]="actionEnCours() === agent.id"
+                        >
+                          {{ agent.actif ? 'Désactiver' : 'Activer' }}
+                        </button>
                         @if (!agent.enrole && agent.actif) {
                           <button
                             type="button"
@@ -273,7 +365,46 @@ type FiltreEnrolement = 'TOUS' | 'ENROLES' | 'NON_ENROLES';
           </footer>
         }
       </section>
+      }
     </div>
+
+    @if (agentEnEdition(); as e) {
+      <sp-agent-dialog
+        [agent]="e.agent"
+        [postes]="postes()"
+        [departements]="departements()"
+        (fermer)="agentEnEdition.set(null)"
+        (enregistre)="apresEnregistrement($event)"
+      />
+    }
+
+    @if (compteCree(); as compte) {
+      <sp-modale
+        titre="Accès créé"
+        sousTitre="Notez le mot de passe : il ne sera plus jamais affiché"
+        icone="bouclier"
+        variante="succes"
+        (fermer)="compteCree.set(null)"
+      >
+        <div class="flex flex-col gap-3 px-5 py-5 text-[13px] text-ink">
+          <p class="m-0">{{ compte.nomComplet }} peut maintenant se connecter.</p>
+          <div class="grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 rounded-[10px] border border-line bg-canvas px-4 py-3">
+            <span class="text-ink-subtle">Identifiant</span>
+            <span class="num font-medium">{{ compte.email }}</span>
+            <span class="text-ink-subtle">Mot de passe</span>
+            <span class="num font-semibold text-royal-700">{{ compte.motDePasseInitial }}</span>
+            <span class="text-ink-subtle">Rôle</span>
+            <span>{{ compte.role }}</span>
+          </div>
+          <p class="m-0 text-[12px] text-ink-subtle">
+            Un enseignant se connecte sur l'application mobile ; il pourra changer ce mot de passe depuis son profil.
+          </p>
+        </div>
+        <footer class="flex justify-end border-t border-line-soft bg-[#FCFDFE] px-5 py-3.5">
+          <button type="button" class="btn btn-primaire" (click)="compteCree.set(null)">J'ai noté le mot de passe</button>
+        </footer>
+      </sp-modale>
+    }
 
     @if (agentAEnroler(); as agent) {
       <sp-enrolement-dialog
@@ -290,6 +421,20 @@ type FiltreEnrolement = 'TOUS' | 'ENROLES' | 'NON_ENROLES';
 })
 export class PersonnelListeComponent {
   private readonly service = inject(PersonnelService);
+  private readonly auth = inject(AuthService);
+
+  /** Seul l'administrateur modifie la structure de l'organigramme. */
+  protected readonly estAdmin = this.auth.aUnRole('ADMIN');
+  protected readonly onglets = [
+    { cle: 'AGENTS' as const, libelle: 'Agents' },
+    { cle: 'ORGANIGRAMME' as const, libelle: 'Organigramme' },
+  ];
+  readonly onglet = signal<'AGENTS' | 'ORGANIGRAMME'>('AGENTS');
+  readonly postes = signal<Poste[]>([]);
+  readonly departements = signal<Departement[]>([]);
+  readonly agentEnEdition = signal<{ agent: Personnel | null } | null>(null);
+  readonly compteCree = signal<ComptePersonnel | null>(null);
+  readonly actionEnCours = signal<string | null>(null);
 
   protected readonly nomComplet = nomComplet;
   protected readonly initialesAgent = initialesAgent;
@@ -337,7 +482,7 @@ export class PersonnelListeComponent {
       if (enrolement === 'ENROLES' && !agent.enrole) return false;
       if (enrolement === 'NON_ENROLES' && agent.enrole) return false;
       if (!terme) return true;
-      return `${agent.prenom} ${agent.nom} ${agent.matricule} ${agent.service ?? ''} ${agent.email ?? ''}`
+      return `${agent.prenom} ${agent.nom} ${agent.matricule} ${agent.service ?? ''} ${agent.email ?? ''} ${agent.posteLibelle ?? ''} ${agent.departementLibelle ?? ''}`
         .toLowerCase()
         .includes(terme);
     });
@@ -350,14 +495,81 @@ export class PersonnelListeComponent {
   charger(): void {
     this.chargement.set(true);
     this.erreur.set('');
-    this.service.lister().subscribe({
-      next: (agents) => {
+    forkJoin({
+      agents: this.service.lister(),
+      // L'organigramme et les DER ne doivent pas faire échouer la liste.
+      postes: this.service.listerPostes().pipe(catchError(() => of([] as Poste[]))),
+      departements: this.service.listerDepartements().pipe(catchError(() => of([] as Departement[]))),
+    }).subscribe({
+      next: ({ agents, postes, departements }) => {
         this.agents.set(agents ?? []);
+        this.postes.set(postes ?? []);
+        this.departements.set(departements ?? []);
         this.chargement.set(false);
       },
       error: (erreur: unknown) => {
         this.erreur.set(messageErreur(erreur));
         this.chargement.set(false);
+      },
+    });
+  }
+
+  ouvrirAgent(agent: Personnel | null): void {
+    this.agentEnEdition.set({ agent });
+  }
+
+  /** Après création ou modification, on recharge : le supérieur d'autres agents a pu changer. */
+  apresEnregistrement(_agent: Personnel): void {
+    this.agentEnEdition.set(null);
+    this.charger();
+  }
+
+  ouvrirCompte(agent: Personnel): void {
+    if (this.actionEnCours()) return;
+    this.actionEnCours.set(agent.id);
+    this.erreurAction.set('');
+    this.service.ouvrirCompte(agent.id).subscribe({
+      next: (compte) => {
+        this.actionEnCours.set(null);
+        this.compteCree.set(compte);
+        this.charger();
+      },
+      error: (erreur: unknown) => {
+        this.erreurAction.set(messageErreur(erreur));
+        this.actionEnCours.set(null);
+      },
+    });
+  }
+
+  fermerCompte(agent: Personnel): void {
+    if (this.actionEnCours()) return;
+    if (!confirm(`Fermer l'accès de ${nomComplet(agent)} ? Ses pointages sont conservés.`)) return;
+    this.actionEnCours.set(agent.id);
+    this.erreurAction.set('');
+    this.service.fermerCompte(agent.id).subscribe({
+      next: (misAJour) => {
+        this.remplacer(misAJour);
+        this.actionEnCours.set(null);
+      },
+      error: (erreur: unknown) => {
+        this.erreurAction.set(messageErreur(erreur));
+        this.actionEnCours.set(null);
+      },
+    });
+  }
+
+  basculerActivite(agent: Personnel): void {
+    if (this.actionEnCours()) return;
+    this.actionEnCours.set(agent.id);
+    this.erreurAction.set('');
+    this.service.changerActivite(agent.id, !agent.actif).subscribe({
+      next: () => {
+        this.actionEnCours.set(null);
+        this.charger();
+      },
+      error: (erreur: unknown) => {
+        this.erreurAction.set(messageErreur(erreur));
+        this.actionEnCours.set(null);
       },
     });
   }

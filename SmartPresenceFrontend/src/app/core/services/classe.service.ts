@@ -9,8 +9,7 @@ import {
   ClasseRequest,
   Filiere,
   Passage,
-  Promotion,
-} from '../models/classe.model';
+  Promotion, PromotionRequest } from '../models/classe.model';
 
 /**
  * Référentiel des classes et de leur équipe pédagogique.
@@ -72,6 +71,10 @@ export class ClasseService {
   }
 
   /** Promotions disponibles pour le rattachement d'une classe. */
+  creerPromotion(promotion: PromotionRequest): Observable<Promotion> {
+    return extraireDonnees(this.http.post<ApiResponse<Promotion>>(`${API}/promotions`, promotion));
+  }
+
   listerPromotions(): Observable<Promotion[]> {
     return extraireDonnees(this.http.get<ApiResponse<Promotion[]>>(`${API}/promotions`));
   }

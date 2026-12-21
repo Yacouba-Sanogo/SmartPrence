@@ -21,6 +21,7 @@ export interface ParametresRequest {
   /** Format `HH:mm:ss` attendu par le backend. */
   heureOuverture?: string | null;
   heureFermeture?: string | null;
+  inscriptionCenouActive?: boolean | null;
 }
 
 /** Configuration de l'établissement — singleton côté backend. */

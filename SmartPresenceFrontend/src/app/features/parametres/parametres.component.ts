@@ -247,6 +247,36 @@ import { IconeComponent } from '../../shared/ui/icone.component';
             </div>
           </section>
 
+          <section class="carte overflow-hidden">
+            <header class="flex flex-col gap-0.5 border-b border-line-soft px-4 py-3.5">
+              <h2 class="m-0 text-[15px] font-semibold text-ink">Inscription des étudiants</h2>
+              <p class="m-0 text-[12.5px] text-ink-subtle">
+                Formulaire de l'application mobile : l'étudiant y choisit sa filière, son niveau et sa classe.
+              </p>
+            </header>
+            <label class="flex cursor-pointer items-start gap-3.5 px-4 py-4">
+              <input
+                type="checkbox"
+                name="inscriptionCenouActive"
+                class="mt-1 size-4 accent-royal-600"
+                [ngModel]="cenouActif()"
+                (ngModelChange)="cenouActif.set($event)"
+              />
+              <span class="flex min-w-0 flex-col gap-1">
+                <span class="text-[13.5px] font-medium text-ink">Demander le numéro CENOU</span>
+                <span class="text-[12.5px] leading-relaxed text-ink-subtle">
+                  @if (cenouActif()) {
+                    Activé : le champ apparaît et il est <strong>obligatoire</strong>. Le numéro doit figurer
+                    dans la liste CENOU importée par la scolarité, et il devient le matricule de l'étudiant.
+                  } @else {
+                    Désactivé : l'étudiant ne voit pas ce champ. Son email devient obligatoire (c'est son
+                    identifiant) et un matricule lui est attribué automatiquement.
+                  }
+                </span>
+              </span>
+            </label>
+          </section>
+
           <div class="flex flex-wrap items-center gap-2.5">
             <span class="flex-1"></span>
             <button
@@ -286,6 +316,7 @@ export class ParametresComponent {
   readonly seuilRetard = signal(15);
   readonly heureOuverture = signal('08:00');
   readonly heureFermeture = signal('17:00');
+  readonly cenouActif = signal(true);
 
   readonly fuseaux = computed(() => fuseauxDisponibles(this.fuseau()));
 
@@ -317,7 +348,8 @@ export class ParametresComponent {
       this.fuseau() !== initial.fuseauHoraire ||
       this.seuilRetard() !== initial.seuilRetardMinutes ||
       this.heureOuverture() !== formaterHeure(initial.heureOuverture) ||
-      this.heureFermeture() !== formaterHeure(initial.heureFermeture)
+      this.heureFermeture() !== formaterHeure(initial.heureFermeture) ||
+      this.cenouActif() !== (initial.inscriptionCenouActive ?? true)
     );
   });
 
@@ -389,6 +421,7 @@ export class ParametresComponent {
         // Le backend attend HH:mm:ss ; un champ <input type="time"> ne fournit que HH:mm.
         heureOuverture: `${this.heureOuverture()}:00`,
         heureFermeture: `${this.heureFermeture()}:00`,
+        inscriptionCenouActive: this.cenouActif(),
       })
       .subscribe({
         next: (parametres) => {
@@ -417,5 +450,6 @@ export class ParametresComponent {
     this.seuilRetard.set(parametres.seuilRetardMinutes);
     this.heureOuverture.set(formaterHeure(parametres.heureOuverture));
     this.heureFermeture.set(formaterHeure(parametres.heureFermeture));
+    this.cenouActif.set(parametres.inscriptionCenouActive ?? true);
   }
 }

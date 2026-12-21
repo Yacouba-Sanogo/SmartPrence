@@ -65,4 +65,16 @@ public class ParametreEtablissement extends BaseAuditableEntity {
      */
     @Column(name = "heure_fermeture", nullable = false)
     private LocalTime heureFermeture = LocalTime.of(17, 0);
+
+    /**
+     * Le numéro CENOU est-il demandé à l'inscription libre ?
+     *
+     * <p>Activé, le champ est obligatoire et le numéro doit figurer au référentiel de
+     * la scolarité. Désactivé, le champ disparaît de l'application et l'étudiant reçoit
+     * un matricule attribué par le système. La valeur par défaut de la colonne garde
+     * le comportement d'origine sur une base déjà peuplée.</p>
+     */
+    @Column(name = "inscription_cenou_active", nullable = false,
+            columnDefinition = "boolean default true")
+    private boolean inscriptionCenouActive = true;
 }

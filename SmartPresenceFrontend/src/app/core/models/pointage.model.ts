@@ -72,6 +72,8 @@ export interface ParametresEtablissement {
   seuilRetardMinutes: number;
   heureOuverture: string;
   heureFermeture: string;
+  /** Le numéro CENOU est demandé (et obligatoire) à l'inscription mobile. */
+  inscriptionCenouActive?: boolean;
 }
 
 /** Indicateurs de tête de page, dérivés de la synthèse journalière. */

@@ -24,6 +24,8 @@ public class PromotionResponse {
     private String code;
     private String libelle;
     private Integer anneeAcademique;
+    /** Niveau d'étude : « Licence 1 », « Master 2 »… */
+    private String niveau;
     private Instant createdAt;
     private Instant updatedAt;
 }

@@ -39,4 +39,20 @@ public class PersonnelResponse {
 
     /** {@code true} si l'agent dispose d'une empreinte enrôlée et peut donc pointer. */
     private boolean enrole;
+
+    private Long posteId;
+    private String posteLibelle;
+    private Long departementId;
+    private String departementLibelle;
+
+    /** Supérieur hiérarchique déduit de l'organigramme ; {@code null} s'il n'y en a pas. */
+    private UUID superieurId;
+    private String superieurNom;
+    private String superieurPoste;
+
+    /** {@code true} si l'agent dispose d'un accès applicatif. */
+    private boolean compteOuvert;
+
+    /** Identifiant de connexion de l'agent, s'il a un accès. */
+    private String emailCompte;
 }

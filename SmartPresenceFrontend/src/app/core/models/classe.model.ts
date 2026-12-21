@@ -4,7 +4,25 @@ export interface Promotion {
   code: string;
   libelle: string;
   anneeAcademique: number | null;
+  /** Niveau d'étude : « Licence 1 », « Master 2 »… */
+  niveau?: string | null;
 }
+
+export interface PromotionRequest {
+  code: string;
+  libelle: string;
+  anneeAcademique: number;
+  niveau: string;
+}
+
+/** Niveaux proposés à la création d'une promotion, et à l'inscription des étudiants. */
+export const NIVEAUX_ETUDE: readonly string[] = [
+  'Licence 1',
+  'Licence 2',
+  'Licence 3',
+  'Master 1',
+  'Master 2',
+];
 
 /**
  * Classe du référentiel académique.

@@ -41,7 +41,7 @@ class MatricePermissionsTest extends IntegrationTestBase {
 
     /** Routes volontairement publiques : tout le reste doit porter une règle. */
     private static final Set<String> PUBLIQUES = Set.of(
-            "/ping", "/concours/regles", "/inscription/classes",
+            "/ping", "/concours/regles", "/inscription/classes", "/inscription/configuration",
             "/referentiel/departements", "/referentiel/filieres");
 
     @Autowired

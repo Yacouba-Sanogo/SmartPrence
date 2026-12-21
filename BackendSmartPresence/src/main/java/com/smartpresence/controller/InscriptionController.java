@@ -44,6 +44,15 @@ public class InscriptionController {
                 inscriptionService.classesOuvertes(), "Classes disponibles"));
     }
 
+    @Operation(summary = "Configuration du formulaire d'inscription",
+            description = "Adresse publique : indique si le numéro CENOU est demandé. "
+                    + "Quand il ne l'est pas, l'email devient l'identifiant de connexion.")
+    @GetMapping("/configuration")
+    public ResponseEntity<ApiResponse<com.smartpresence.dto.response.InscriptionConfigurationResponse>>
+            configuration() {
+        return ResponseEntity.ok(ApiResponse.success(inscriptionService.configuration()));
+    }
+
     @Operation(summary = "S'inscrire",
             description = "Crée l'étudiant et son accès mobile en un seul geste. "
                     + "Refusé si le numéro CENOU est inconnu du référentiel ou déjà utilisé.")

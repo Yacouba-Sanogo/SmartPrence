@@ -20,10 +20,54 @@ class InscriptionScreen extends StatefulWidget {
   State<InscriptionScreen> createState() => _InscriptionScreenState();
 }
 
+/// Classe ouverte à l'inscription, avec ce qui sert au choix en cascade.
 class _ClasseOuverte {
-  const _ClasseOuverte(this.id, this.libelle);
+  const _ClasseOuverte({
+    required this.id,
+    required this.libelle,
+    required this.filiere,
+    required this.niveau,
+    this.option,
+  });
+
   final int id;
   final String libelle;
+  final String filiere;
+  final String niveau;
+  final String? option;
+
+  /// Libellé d'un niveau absent ou « Non spécifié » côté serveur.
+  static const niveauInconnu = 'Niveau non précisé';
+
+  factory _ClasseOuverte.depuisJson(Map<String, dynamic> c) {
+    final promotion = c['promotion'] as Map<String, dynamic>?;
+    final niveauBrut = (promotion?['niveau'] as String?)?.trim();
+    final niveau = (niveauBrut == null ||
+            niveauBrut.isEmpty ||
+            niveauBrut == 'Non spécifié')
+        ? niveauInconnu
+        : niveauBrut;
+    final option = (c['optionLibelle'] as String?)?.trim();
+    return _ClasseOuverte(
+      id: (c['id'] as num).toInt(),
+      libelle: '${c['libelle'] ?? c['code']}',
+      filiere: (c['filiereLibelle'] as String?)?.trim().isNotEmpty == true
+          ? (c['filiereLibelle'] as String).trim()
+          : 'Autres formations',
+      niveau: niveau,
+      option: (option == null || option.isEmpty) ? null : option,
+    );
+  }
+}
+
+/// Ordre naturel des niveaux : Licence avant Master, puis par année.
+int _rangNiveau(String niveau) {
+  final n = niveau.toLowerCase();
+  final annee = int.tryParse(RegExp(r'\d+').firstMatch(n)?.group(0) ?? '') ?? 9;
+  if (n.startsWith('licence')) return annee;
+  if (n.startsWith('master')) return 10 + annee;
+  if (n.startsWith('doctorat')) return 20 + annee;
+  return 50;
 }
 
 class _InscriptionScreenState extends State<InscriptionScreen> {
@@ -40,7 +84,14 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
   final _motDePasse = TextEditingController();
 
   List<_ClasseOuverte> _classes = const [];
+  String? _filiere;
+  String? _niveau;
+  String? _option;
   int? _classeId;
+
+  /// Réglé par l'administration : le champ CENOU n'apparaît que s'il est demandé.
+  bool _cenouActif = true;
+  bool _configurationChargee = false;
   bool _motDePasseVisible = false;
   bool _enCours = false;
   String? _erreur;
@@ -48,7 +99,65 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
   @override
   void initState() {
     super.initState();
+    _chargerConfiguration();
     _chargerClasses();
+  }
+
+  Future<void> _chargerConfiguration() async {
+    try {
+      final donnees = await widget.auth.client.get('/inscription/configuration');
+      if (mounted && donnees is Map) {
+        setState(() => _cenouActif = donnees['numeroCenouActif'] != false);
+      }
+    } on ErreurApi {
+      // Serveur antérieur au réglage : le numéro CENOU reste demandé.
+    } finally {
+      if (mounted) setState(() => _configurationChargee = true);
+    }
+  }
+
+  // ---- Choix en cascade : filière → niveau → option → classe ----
+
+  List<String> get _filieres {
+    final liste = _classes.map((c) => c.filiere).toSet().toList()
+      ..sort((a, b) {
+        // Les classes hors référentiel passent après les filières de l'ENETP.
+        if (a == 'Autres formations') return 1;
+        if (b == 'Autres formations') return -1;
+        return a.compareTo(b);
+      });
+    return liste;
+  }
+
+  List<String> get _niveaux {
+    final liste = _classes
+        .where((c) => c.filiere == _filiere)
+        .map((c) => c.niveau)
+        .toSet()
+        .toList()
+      ..sort((a, b) => _rangNiveau(a).compareTo(_rangNiveau(b)));
+    return liste;
+  }
+
+  List<_ClasseOuverte> get _classesDuNiveau => _classes
+      .where((c) => c.filiere == _filiere && c.niveau == _niveau)
+      .toList();
+
+  List<String> get _options => _classesDuNiveau
+      .map((c) => c.option)
+      .whereType<String>()
+      .toSet()
+      .toList()
+    ..sort();
+
+  List<_ClasseOuverte> get _classesRetenues => _classesDuNiveau
+      .where((c) => _options.isEmpty || c.option == _option)
+      .toList();
+
+  /// Une seule classe possible : elle est retenue sans rien demander de plus.
+  void _deduireClasse() {
+    final retenues = _classesRetenues;
+    _classeId = retenues.length == 1 ? retenues.first.id : null;
   }
 
   @override
@@ -65,10 +174,7 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
     try {
       final donnees = await widget.auth.client.get('/inscription/classes');
       final liste = (donnees as List)
-          .map((c) => _ClasseOuverte(
-                (c['id'] as num).toInt(),
-                '${c['libelle'] ?? c['code']}',
-              ))
+          .map((c) => _ClasseOuverte.depuisJson(c as Map<String, dynamic>))
           .toList();
       if (mounted) setState(() => _classes = liste);
     } on ErreurApi {
@@ -79,6 +185,11 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
 
   Future<void> _inscrire() async {
     if (!(_formulaire.currentState?.validate() ?? false)) return;
+    if (_classes.isNotEmpty && _classeId == null) {
+      setState(() => _erreur =
+          'Choisissez votre filière, votre niveau${_options.isNotEmpty ? ', votre option' : ''} et votre classe.');
+      return;
+    }
     setState(() {
       _erreur = null;
       _enCours = true;
@@ -88,7 +199,7 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
     final email = _email.text.trim();
     try {
       await widget.auth.client.post('/inscription', corps: {
-        'numeroCenou': numero,
+        if (_cenouActif) 'numeroCenou': numero,
         'nom': _nom.text.trim(),
         'prenom': _prenom.text.trim(),
         if (email.isNotEmpty) 'email': email,
@@ -101,6 +212,7 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
       return;
     }
 
+    // Sans CENOU, l'email est obligatoire : c'est lui l'identifiant.
     final identifiant = email.isNotEmpty
         ? email.toLowerCase()
         : '${numero.toLowerCase()}@$_domaineParDefaut';
@@ -141,7 +253,9 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                         .copyWith(color: Colors.white, fontSize: 26)),
                 const SizedBox(height: Espaces.sm),
                 Text(
-                  'Votre numéro CENOU doit figurer au référentiel de la scolarité.',
+                  _cenouActif
+                      ? 'Votre numéro CENOU doit figurer au référentiel de la scolarité.'
+                      : 'Choisissez votre filière et votre niveau, puis créez votre accès.',
                   style: Typo.corpsAttenue
                       .copyWith(color: Colors.white.withValues(alpha: 0.78)),
                 ),
@@ -161,38 +275,35 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
                           ),
                           const SizedBox(height: Espaces.lg),
                         ],
-                        _champ('Numéro CENOU', _cenou,
-                            validateur: (v) => _requis(v, 'Saisissez votre numéro CENOU')),
+                        if (!_configurationChargee)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: Espaces.lg),
+                            child: LinearProgressIndicator(minHeight: 2),
+                          ),
+                        if (_cenouActif)
+                          _champ('Numéro CENOU', _cenou,
+                              validateur: (v) =>
+                                  _requis(v, 'Saisissez votre numéro CENOU')),
                         _champ('Nom', _nom,
                             validateur: (v) => _requis(v, 'Saisissez votre nom'),
                             capitalisation: TextCapitalization.words),
                         _champ('Prénom', _prenom,
                             validateur: (v) => _requis(v, 'Saisissez votre prénom'),
                             capitalisation: TextCapitalization.words),
-                        _champ('Email (facultatif)', _email,
+                        _champ(_cenouActif ? 'Email (facultatif)' : 'Email', _email,
                             clavier: TextInputType.emailAddress,
-                            validateur: (v) => (v == null ||
-                                    v.trim().isEmpty ||
-                                    v.contains('@'))
-                                ? null
-                                : "Format d'email invalide"),
-                        if (_classes.isNotEmpty) ...[
-                          Text('Classe', style: Typo.suretitre),
-                          const SizedBox(height: 6),
-                          DropdownButtonFormField<int>(
-                            initialValue: _classeId,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                                hintText: 'Choisissez votre classe'),
-                            items: [
-                              for (final c in _classes)
-                                DropdownMenuItem(value: c.id, child: Text(c.libelle)),
-                            ],
-                            onChanged:
-                                _enCours ? null : (v) => setState(() => _classeId = v),
-                          ),
-                          const SizedBox(height: Espaces.lg),
-                        ],
+                            validateur: (v) {
+                              final valeur = v?.trim() ?? '';
+                              if (valeur.isEmpty) {
+                                return _cenouActif
+                                    ? null
+                                    : 'Votre email sert à vous connecter';
+                              }
+                              return valeur.contains('@')
+                                  ? null
+                                  : "Format d'email invalide";
+                            }),
+                        if (_classes.isNotEmpty) ..._choixDeClasse(),
                         Text('Mot de passe', style: Typo.suretitre),
                         const SizedBox(height: 6),
                         TextFormField(
@@ -238,6 +349,106 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// Filière, niveau, option (s'il y en a), puis la classe quand il en reste plusieurs.
+  List<Widget> _choixDeClasse() {
+    final retenues = _filiere != null && _niveau != null && (_options.isEmpty || _option != null)
+        ? _classesRetenues
+        : const <_ClasseOuverte>[];
+    return [
+      _liste<String>(
+        libelle: 'Filière',
+        indication: 'Choisissez votre filière',
+        valeur: _filiere,
+        elements: [for (final f in _filieres) (f, f)],
+        surChoix: (v) => setState(() {
+          _filiere = v;
+          _niveau = null;
+          _option = null;
+          _classeId = null;
+        }),
+      ),
+      if (_filiere != null)
+        _liste<String>(
+          libelle: 'Niveau',
+          indication: 'Choisissez votre niveau',
+          valeur: _niveau,
+          elements: [for (final n in _niveaux) (n, n)],
+          surChoix: (v) => setState(() {
+            _niveau = v;
+            _option = null;
+            _deduireClasse();
+          }),
+        ),
+      if (_filiere != null && _niveau != null && _options.isNotEmpty)
+        _liste<String>(
+          libelle: 'Option',
+          indication: 'Choisissez votre option',
+          valeur: _option,
+          elements: [for (final o in _options) (o, o)],
+          surChoix: (v) => setState(() {
+            _option = v;
+            _deduireClasse();
+          }),
+        ),
+      if (retenues.length > 1)
+        _liste<int>(
+          libelle: 'Classe',
+          indication: 'Choisissez votre classe',
+          valeur: _classeId,
+          elements: [for (final c in retenues) (c.id, c.libelle)],
+          surChoix: (v) => setState(() => _classeId = v),
+        )
+      else if (retenues.length == 1)
+        Padding(
+          padding: const EdgeInsets.only(bottom: Espaces.lg),
+          child: Row(
+            children: [
+              const Icon(Icons.check_circle_rounded,
+                  size: 18, color: Couleurs.succes),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Classe : ${retenues.first.libelle}',
+                    style: Typo.corps),
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Widget _liste<T>({
+    required String libelle,
+    required String indication,
+    required T? valeur,
+    required List<(T, String)> elements,
+    required ValueChanged<T?> surChoix,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Espaces.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(libelle, style: Typo.suretitre),
+          const SizedBox(height: 6),
+          DropdownButtonFormField<T>(
+            // La clé force la reconstruction quand un choix parent remet la valeur à zéro.
+            key: ValueKey('$libelle-$valeur-${elements.length}'),
+            initialValue: valeur,
+            isExpanded: true,
+            decoration: InputDecoration(hintText: indication),
+            items: [
+              for (final (v, texte) in elements)
+                DropdownMenuItem(
+                    value: v,
+                    child: Text(texte, overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: _enCours ? null : surChoix,
+          ),
+        ],
       ),
     );
   }

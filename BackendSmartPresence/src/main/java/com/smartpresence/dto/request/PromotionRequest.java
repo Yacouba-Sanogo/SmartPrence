@@ -28,4 +28,11 @@ public class PromotionRequest {
 
     @NotNull(message = "L'année académique est obligatoire")
     private Integer anneeAcademique;
+
+    /**
+     * Niveau d'étude (« Licence 1 », « Master 2 »…). Il sert au choix du niveau à
+     * l'inscription ; facultatif, « Non spécifié » par défaut.
+     */
+    @jakarta.validation.constraints.Size(max = 50)
+    private String niveau;
 }

@@ -31,4 +31,7 @@ public class ParametreEtablissementRequest {
     /** Heure de fin de service du personnel, format {@code HH:mm:ss}. */
     @JsonFormat(pattern = "HH:mm:ss")
     private LocalTime heureFermeture;
+
+    /** Demander le numéro CENOU à l'inscription libre ; {@code null} = inchangé. */
+    private Boolean inscriptionCenouActive;
 }

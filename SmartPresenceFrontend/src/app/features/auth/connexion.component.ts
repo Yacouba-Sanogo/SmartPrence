@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { messageErreur } from '../../core/api';
 import { AuthService } from '../../core/services/auth.service';
 import { IconeComponent } from '../../shared/ui/icone.component';
@@ -10,7 +10,7 @@ import { IconeComponent } from '../../shared/ui/icone.component';
   selector: 'sp-connexion',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, IconeComponent],
+  imports: [FormsModule, IconeComponent, RouterLink],
   template: `
     <div class="flex min-h-screen">
       <!-- Panneau d'identité, masqué sur écran étroit -->
@@ -39,7 +39,14 @@ import { IconeComponent } from '../../shared/ui/icone.component';
       </div>
 
       <!-- Formulaire -->
-      <div class="flex flex-1 items-center justify-center bg-canvas px-5 py-10">
+      <div class="relative flex flex-1 flex-col items-center justify-center gap-4 bg-canvas px-5 py-10">
+        <a
+          routerLink="/"
+          class="inline-flex w-full max-w-[400px] items-center gap-1.5 self-center text-[13px] font-medium text-royal-600 hover:text-royal-800"
+        >
+          <sp-icone nom="chevron-gauche" [taille]="16" [epaisseur]="1.9" />
+          Retour à l'accueil
+        </a>
         <form (ngSubmit)="connecter()" class="carte apparait w-full max-w-[400px] px-7 py-8">
           <div class="mb-6 flex flex-col gap-1.5">
             <h1 class="m-0 text-[22px] font-semibold tracking-tight text-ink">Connexion</h1>

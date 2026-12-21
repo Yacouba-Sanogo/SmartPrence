@@ -2,7 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { catchError, forkJoin, of } from 'rxjs';
 import { messageErreur } from '../../core/api';
-import { Classe, Filiere, Promotion, libellePromotion } from '../../core/models/classe.model';
+import {
+  Classe,
+  Filiere,
+  NIVEAUX_ETUDE,
+  Promotion,
+  libellePromotion,
+} from '../../core/models/classe.model';
+import { ModaleComponent } from '../../shared/ui/modale.component';
 import { Personnel } from '../../core/models/personnel.model';
 import { ClasseService } from '../../core/services/classe.service';
 import { PersonnelService } from '../../core/services/personnel.service';
@@ -28,6 +35,7 @@ import { ClasseDialogComponent } from './classe-dialog.component';
     EtatComponent,
     ClasseDialogComponent,
     ClasseDetailComponent,
+    ModaleComponent,
   ],
   template: `
     <div class="flex flex-col gap-[18px]">
@@ -42,6 +50,10 @@ import { ClasseDialogComponent } from './classe-dialog.component';
           <button type="button" class="btn btn-secondaire" (click)="charger()" [disabled]="chargement()">
             <sp-icone nom="rafraichir" [taille]="16" [epaisseur]="1.7" />
             Actualiser
+          </button>
+          <button type="button" class="btn btn-secondaire" (click)="ouvrirPromotion()">
+            <sp-icone nom="plus" [taille]="16" [epaisseur]="1.8" />
+            Nouvelle promotion
           </button>
           <button type="button" class="btn btn-primaire" (click)="ouvrirCreation()">
             <sp-icone nom="plus" [taille]="16" [epaisseur]="1.8" />
@@ -255,6 +267,56 @@ import { ClasseDialogComponent } from './classe-dialog.component';
       />
     }
 
+    @if (promotionOuverte()) {
+      <sp-modale
+        titre="Nouvelle promotion"
+        sousTitre="Le niveau sert au choix de l'étudiant à l'inscription"
+        icone="classes"
+        (fermer)="promotionOuverte.set(false)"
+      >
+        <form (ngSubmit)="creerPromotion()">
+          <div class="flex flex-col gap-4 px-5 py-5">
+            @if (erreurPromotion()) {
+              <p class="m-0 rounded-[10px] border border-danger-line bg-danger-bg px-3.5 py-2.5 text-[12.5px] text-danger" role="alert">
+                {{ erreurPromotion() }}
+              </p>
+            }
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[11.5px] font-semibold tracking-wide text-ink-muted">Niveau</span>
+                <span class="champ !h-11">
+                  <select name="niveau" class="saisie bg-transparent" [ngModel]="niveauPromotion()" (ngModelChange)="niveauPromotion.set($event)">
+                    @for (n of niveaux; track n) {
+                      <option [ngValue]="n">{{ n }}</option>
+                    }
+                  </select>
+                </span>
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[11.5px] font-semibold tracking-wide text-ink-muted">Année (début)</span>
+                <span class="champ !h-11">
+                  <input type="number" name="annee" class="saisie num" min="2000" max="2100" [ngModel]="anneePromotion()" (ngModelChange)="anneePromotion.set($event)" />
+                </span>
+              </label>
+            </div>
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[11.5px] font-semibold tracking-wide text-ink-muted">Libellé</span>
+              <span class="champ !h-11">
+                <input name="libelle" class="saisie" [placeholder]="libellePromotionPropose()" [ngModel]="libellePromotion()" (ngModelChange)="libellePromotion.set($event)" />
+              </span>
+              <span class="text-[11px] text-ink-faint">Laissez vide pour « {{ libellePromotionPropose() }} ».</span>
+            </label>
+          </div>
+          <footer class="flex items-center justify-end gap-2.5 border-t border-line-soft bg-[#FCFDFE] px-5 py-3.5">
+            <button type="button" class="btn btn-secondaire" (click)="promotionOuverte.set(false)" [disabled]="envoiPromotion()">Annuler</button>
+            <button type="submit" class="btn btn-primaire" [disabled]="envoiPromotion() || !anneePromotion()">
+              {{ envoiPromotion() ? 'Création…' : 'Créer la promotion' }}
+            </button>
+          </footer>
+        </form>
+      </sp-modale>
+    }
+
     @if (classeConsultee(); as classe) {
       <sp-classe-detail [classe]="classe" (fermer)="classeConsultee.set(null)" />
     }
@@ -283,6 +345,17 @@ export class ClassesListeComponent {
   readonly classeConsultee = signal<Classe | null>(null);
   readonly suppressionEnCours = signal<number | null>(null);
   readonly preparationEdition = signal<number | null>(null);
+
+  protected readonly niveaux = NIVEAUX_ETUDE;
+  readonly promotionOuverte = signal(false);
+  readonly niveauPromotion = signal('Licence 1');
+  readonly anneePromotion = signal<number>(new Date().getMonth() >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1);
+  readonly libellePromotion = signal('');
+  readonly envoiPromotion = signal(false);
+  readonly erreurPromotion = signal('');
+  readonly libellePromotionPropose = computed(
+    () => `${this.niveauPromotion()} ${this.anneePromotion()}-${Number(this.anneePromotion()) + 1}`,
+  );
 
   readonly recherche = signal('');
   readonly filtrePromotion = signal<number | null>(null);
@@ -374,6 +447,35 @@ export class ClassesListeComponent {
         this.chargement.set(false);
       },
     });
+  }
+
+  ouvrirPromotion(): void {
+    this.erreurPromotion.set('');
+    this.libellePromotion.set('');
+    this.promotionOuverte.set(true);
+  }
+
+  creerPromotion(): void {
+    if (this.envoiPromotion()) return;
+    const annee = Number(this.anneePromotion());
+    const niveau = this.niveauPromotion();
+    const libelle = this.libellePromotion().trim() || this.libellePromotionPropose();
+    const sigle = niveau.replace('Licence ', 'L').replace('Master ', 'M');
+    this.envoiPromotion.set(true);
+    this.erreurPromotion.set('');
+    this.service
+      .creerPromotion({ code: `${sigle}-${annee}-${Date.now().toString(36).slice(-4).toUpperCase()}`, libelle, anneeAcademique: annee, niveau })
+      .subscribe({
+        next: () => {
+          this.envoiPromotion.set(false);
+          this.promotionOuverte.set(false);
+          this.charger();
+        },
+        error: (erreur: unknown) => {
+          this.erreurPromotion.set(messageErreur(erreur));
+          this.envoiPromotion.set(false);
+        },
+      });
   }
 
   ouvrirCreation(): void {

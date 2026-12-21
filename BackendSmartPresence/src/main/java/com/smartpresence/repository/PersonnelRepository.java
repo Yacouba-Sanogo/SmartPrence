@@ -45,4 +45,12 @@ public interface PersonnelRepository extends JpaRepository<Personnel, UUID> {
     List<Personnel> findByTypeOrderByNomAscPrenomAsc(TypePersonnel type);
 
     long countByActifTrue();
+
+    /** Titulaires actifs d'un poste, tous DER confondus. */
+    List<Personnel> findByPosteIdAndActifTrue(Long posteId);
+
+    /** Titulaires actifs d'un poste dans un DER donné. */
+    List<Personnel> findByPosteIdAndDepartementIdAndActifTrue(Long posteId, Long departementId);
+
+    boolean existsByPosteId(Long posteId);
 }

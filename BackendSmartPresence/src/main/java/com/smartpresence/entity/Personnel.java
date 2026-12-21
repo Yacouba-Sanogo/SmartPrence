@@ -11,6 +11,7 @@ import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
@@ -50,7 +51,7 @@ import java.util.UUID;
 )
 @Getter
 @Setter
-@ToString(exclude = "utilisateur")
+@ToString(exclude = {"utilisateur", "poste", "departement"})
 @EqualsAndHashCode(onlyExplicitlyIncluded = true, callSuper = false)
 public class Personnel extends BaseAuditableEntity {
 
@@ -80,6 +81,19 @@ public class Personnel extends BaseAuditableEntity {
 
     @Column(length = 120)
     private String service;
+
+    /**
+     * Poste occupé dans l'organigramme ; il fixe le supérieur hiérarchique.
+     * {@code null} pour un agent encore non positionné.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "poste_id", foreignKey = @ForeignKey(name = "fk_personnels_poste"))
+    private Poste poste;
+
+    /** DER de rattachement : exigé des enseignants et des chefs de DER. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "departement_id", foreignKey = @ForeignKey(name = "fk_personnels_departement"))
+    private Departement departement;
 
     /**
      * Référence logique de correspondance biométrique — <b>jamais une empreinte</b>.

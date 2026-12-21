@@ -41,6 +41,9 @@ public class ParametreServiceImpl implements ParametreService {
         if (request.getSeuilRetardMinutes() != null) entity.setSeuilRetardMinutes(request.getSeuilRetardMinutes());
         if (request.getHeureOuverture() != null) entity.setHeureOuverture(request.getHeureOuverture());
         if (request.getHeureFermeture() != null) entity.setHeureFermeture(request.getHeureFermeture());
+        if (request.getInscriptionCenouActive() != null) {
+            entity.setInscriptionCenouActive(request.getInscriptionCenouActive());
+        }
 
         if (!entity.getHeureFermeture().isAfter(entity.getHeureOuverture())) {
             throw new BusinessException("L'heure de fermeture doit être postérieure à l'heure d'ouverture");

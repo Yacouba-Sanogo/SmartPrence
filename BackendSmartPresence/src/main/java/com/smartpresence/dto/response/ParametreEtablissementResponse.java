@@ -34,4 +34,6 @@ public class ParametreEtablissementResponse {
 
     @JsonFormat(pattern = "HH:mm:ss")
     private LocalTime heureFermeture;
+
+    private boolean inscriptionCenouActive;
 }

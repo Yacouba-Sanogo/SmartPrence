@@ -27,7 +27,7 @@ public interface PromotionMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "filiere", source = "libelle")
-    @Mapping(target = "niveau", constant = "Non spécifié")
+    @Mapping(target = "niveau", expression = "java(request.getNiveau() != null && !request.getNiveau().isBlank() ? request.getNiveau().trim() : \"Non spécifié\")")
     @Mapping(target = "anneeUniversitaire", expression = "java(String.valueOf(request.getAnneeAcademique()))")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
@@ -36,7 +36,7 @@ public interface PromotionMapper {
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "filiere", ignore = true)
-    @Mapping(target = "niveau", ignore = true)
+    @Mapping(target = "niveau", expression = "java(request.getNiveau() != null && !request.getNiveau().isBlank() ? request.getNiveau().trim() : entity.getNiveau())")
     @Mapping(target = "anneeUniversitaire", expression = "java(request.getAnneeAcademique() != null ? String.valueOf(request.getAnneeAcademique()) : entity.getAnneeUniversitaire())")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)

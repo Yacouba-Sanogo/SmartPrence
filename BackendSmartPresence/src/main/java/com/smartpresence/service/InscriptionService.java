@@ -25,6 +25,9 @@ public interface InscriptionService {
      */
     List<ClasseResponse> classesOuvertes();
 
+    /** Ce que le formulaire d'inscription doit demander, d'après les paramètres. */
+    com.smartpresence.dto.response.InscriptionConfigurationResponse configuration();
+
     /**
      * Enregistre une inscription et ouvre l'accès mobile dans le même geste.
      *

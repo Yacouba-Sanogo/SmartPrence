@@ -35,6 +35,7 @@ public final class TableNames {
     public static final String NOTIFICATIONS = "notifications";
     public static final String PARAMETRES_ETABLISSEMENT = "parametres_etablissement";
     public static final String DEPARTEMENTS = "departements";
+    public static final String POSTES = "postes";
     public static final String FILIERES = "filieres";
     public static final String OPTIONS_FILIERE = "options_filiere";
     public static final String CLASSES = "classes";
