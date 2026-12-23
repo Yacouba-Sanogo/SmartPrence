@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/api/erreurs.dart';
 import '../../core/dates.dart';
+import '../../core/notation.dart';
 import '../../core/design/couleurs.dart';
 import '../../core/design/typographie.dart';
 import '../../models/etudiant_inscrit.dart';
@@ -18,6 +19,8 @@ Future<bool> ouvrirSaisieNote(
   required List<MatiereBreve> matieres,
   EtudiantInscrit? etudiantPreselectionne,
   Note? noteExistante,
+  List<Note> notesDeLaClasse = const [],
+  int? matierePreselectionnee,
 }) async {
   final enregistre = await showModalBottomSheet<bool>(
     context: context,
@@ -32,6 +35,8 @@ Future<bool> ouvrirSaisieNote(
       matieres: matieres,
       etudiantPreselectionne: etudiantPreselectionne,
       noteExistante: noteExistante,
+      notesDeLaClasse: notesDeLaClasse,
+      matierePreselectionnee: matierePreselectionnee,
     ),
   );
   return enregistre ?? false;
@@ -44,6 +49,8 @@ class _FormulaireNote extends StatefulWidget {
     required this.matieres,
     this.etudiantPreselectionne,
     this.noteExistante,
+    this.notesDeLaClasse = const [],
+    this.matierePreselectionnee,
   });
 
   final EnseignantService service;
@@ -51,6 +58,10 @@ class _FormulaireNote extends StatefulWidget {
   final List<MatiereBreve> matieres;
   final EtudiantInscrit? etudiantPreselectionne;
   final Note? noteExistante;
+
+  /// Notes déjà saisies dans la classe : elles donnent le rang du prochain intitulé.
+  final List<Note> notesDeLaClasse;
+  final int? matierePreselectionnee;
 
   @override
   State<_FormulaireNote> createState() => _FormulaireNoteState();
@@ -71,6 +82,11 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
   bool _envoi = false;
   String? _erreur;
 
+  /// Intitulé et appréciation se remplissent seuls tant que l'enseignant ne les a pas
+  /// retouchés ; dès qu'il écrit dedans, sa saisie l'emporte.
+  bool _intituleAuto = true;
+  bool _appreciationAuto = true;
+
   bool get _modification => widget.noteExistante != null;
 
   @override
@@ -84,11 +100,39 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
     _appreciation = TextEditingController(text: note?.appreciation ?? '');
 
     _etudiantId = note?.etudiantId ?? widget.etudiantPreselectionne?.id;
+    final preselection = widget.matierePreselectionnee;
     _matiereId = note?.matiereId ??
-        (widget.matieres.isEmpty ? null : widget.matieres.first.id);
+        (widget.matieres.any((m) => m.id == preselection)
+            ? preselection
+            : (widget.matieres.isEmpty ? null : widget.matieres.first.id));
     _coefficient = note?.coefficient ?? 1;
     _type = note?.type ?? TypeEvaluation.devoir;
     _date = note?.dateEvaluation ?? DateTime.now();
+
+    // Une note existante garde ses textes : on ne propose qu'à une saisie neuve, ou
+    // à un champ laissé vide.
+    _intituleAuto = _libelle.text.trim().isEmpty;
+    _appreciationAuto = _appreciation.text.trim().isEmpty;
+    _proposerIntitule();
+  }
+
+  /// Propose l'intitulé suivant pour la nature choisie : « Devoir 2 » si l'étudiant a
+  /// déjà un devoir dans cette matière, « TP 1 » à son premier TP.
+  void _proposerIntitule() {
+    if (!_intituleAuto) return;
+    final dejaSaisis = widget.notesDeLaClasse.where((n) =>
+        n.id != widget.noteExistante?.id &&
+        n.etudiantId == _etudiantId &&
+        n.matiereId == _matiereId &&
+        n.type == _type);
+    _libelle.text = Notation.intituleSuivant(_type, dejaSaisis.map((n) => n.libelle));
+  }
+
+  /// Déduit l'appréciation de la note, ou l'efface si la note n'est pas recevable.
+  void _proposerAppreciation() {
+    if (!_appreciationAuto) return;
+    final valeur = _valeurNumerique;
+    _appreciation.text = valeur == null ? '' : Notation.appreciation(valeur);
   }
 
   @override
@@ -212,7 +256,10 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
                 // le refuse, autant ne pas le proposer.
                 onChanged: _modification || _envoi
                     ? null
-                    : (id) => setState(() => _etudiantId = id),
+                    : (id) => setState(() {
+                          _etudiantId = id;
+                          _proposerIntitule();
+                        }),
                 hint: const Text('Choisir un étudiant'),
                 items: widget.etudiants
                     .map((e) => DropdownMenuItem(
@@ -230,7 +277,12 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
               DropdownButtonFormField<int>(
                 initialValue: _matiereId,
                 isExpanded: true,
-                onChanged: _envoi ? null : (id) => setState(() => _matiereId = id),
+                onChanged: _envoi
+                    ? null
+                    : (id) => setState(() {
+                          _matiereId = id;
+                          _proposerIntitule();
+                        }),
                 items: widget.matieres
                     .map((m) => DropdownMenuItem(
                           value: m.id,
@@ -259,7 +311,7 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
                           inputFormatters: [
                             FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                           ],
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (_) => setState(_proposerAppreciation),
                           decoration: const InputDecoration(hintText: '12,5'),
                         ),
                         if (_valeur.text.trim().isNotEmpty && _valeurNumerique == null)
@@ -286,12 +338,16 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
               ),
 
               const SizedBox(height: Espaces.lg),
-              _etiquette('Intitulé'),
+              _etiquette('Intitulé', mention: _intituleAuto ? 'selon la nature' : null),
               TextField(
                 controller: _libelle,
                 textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(hintText: 'Devoir n°1'),
+                // Vider le champ rend la main à la proposition automatique.
+                onChanged: (texte) => setState(() {
+                  _intituleAuto = texte.trim().isEmpty;
+                  if (_intituleAuto) _proposerIntitule();
+                }),
+                decoration: const InputDecoration(hintText: 'Devoir 1'),
               ),
 
               const SizedBox(height: Espaces.lg),
@@ -346,14 +402,19 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
               ),
 
               const SizedBox(height: Espaces.lg),
-              _etiquette('Appréciation', facultatif: true),
+              _etiquette('Appréciation',
+                  mention: _appreciationAuto ? 'selon la note, modifiable' : 'facultatif'),
               TextField(
                 controller: _appreciation,
                 maxLines: 2,
                 maxLength: 500,
                 textCapitalization: TextCapitalization.sentences,
+                onChanged: (texte) => setState(() {
+                  _appreciationAuto = texte.trim().isEmpty;
+                  if (_appreciationAuto) _proposerAppreciation();
+                }),
                 decoration: const InputDecoration(
-                    hintText: 'Bon travail, raisonnement à détailler.'),
+                    hintText: 'Remplie d’après la note : Passable, Assez bien, Bien…'),
               ),
 
               const SizedBox(height: Espaces.sm),
@@ -391,7 +452,7 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
     );
   }
 
-  Widget _etiquette(String texte, {bool facultatif = false}) {
+  Widget _etiquette(String texte, {String? mention}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
@@ -399,9 +460,9 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
         textBaseline: TextBaseline.alphabetic,
         children: [
           Text(texte, style: Typo.suretitre),
-          if (facultatif) ...[
+          if (mention != null) ...[
             const SizedBox(width: 6),
-            Text('facultatif', style: Typo.legendePale),
+            Flexible(child: Text(mention, style: Typo.legendePale)),
           ],
         ],
       ),
@@ -463,7 +524,7 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
                   boxShadow: actif ? Couleurs.ombreCarte : null,
                 ),
                 child: Text(
-                  p == PeriodeScolaire.semestre1 ? 'S1' : 'S2',
+                  p.libelleCourt,
                   style: Typo.legende.copyWith(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -481,7 +542,10 @@ class _FormulaireNoteState extends State<_FormulaireNote> {
   Widget _puceType(TypeEvaluation type) {
     final actif = _type == type;
     return GestureDetector(
-      onTap: () => setState(() => _type = type),
+      onTap: () => setState(() {
+        _type = type;
+        _proposerIntitule();
+      }),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),

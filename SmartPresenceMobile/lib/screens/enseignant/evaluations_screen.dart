@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/api/erreurs.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/dates.dart';
+import '../../core/notation.dart';
 import '../../core/design/animations.dart';
 import '../../core/design/couleurs.dart';
 import '../../core/design/typographie.dart';
@@ -81,6 +82,7 @@ class _EvaluationsScreenState extends State<EvaluationsScreen> {
         classeId: widget.classe.id,
         matieres: _matieres,
         existante: existante,
+        evaluations: _evaluations,
       ),
     );
     if (enregistre == true && mounted) {
@@ -306,12 +308,16 @@ class _FormulaireEvaluation extends StatefulWidget {
     required this.classeId,
     required this.matieres,
     this.existante,
+    this.evaluations = const [],
   });
 
   final EnseignantService service;
   final int classeId;
   final List<MatiereBreve> matieres;
   final Evaluation? existante;
+
+  /// Épreuves déjà planifiées dans la classe : elles donnent le rang du prochain intitulé.
+  final List<Evaluation> evaluations;
 
   @override
   State<_FormulaireEvaluation> createState() => _FormulaireEvaluationState();
@@ -332,6 +338,9 @@ class _FormulaireEvaluationState extends State<_FormulaireEvaluation> {
   bool _suppression = false;
   String? _erreur;
 
+  /// L'intitulé suit la nature tant que l'enseignant ne l'a pas réécrit.
+  bool _intituleAuto = true;
+
   bool get _modification => widget.existante != null;
 
   @override
@@ -346,6 +355,20 @@ class _FormulaireEvaluationState extends State<_FormulaireEvaluation> {
     _periode = e?.periode ?? PeriodeScolaire.semestre1;
     _coefficient = e?.coefficient ?? 1;
     _date = e?.date ?? DateTime.now();
+    _intituleAuto = _libelle.text.trim().isEmpty;
+    _proposerIntitule();
+  }
+
+  /// « Devoir 2 » si un devoir de cette matière est déjà planifié pour le semestre,
+  /// « TP 1 » au premier TP : la numérotation repart à chaque semestre.
+  void _proposerIntitule() {
+    if (!_intituleAuto) return;
+    final dejaPlanifiees = widget.evaluations.where((e) =>
+        e.id != widget.existante?.id &&
+        e.matiereId == _matiereId &&
+        e.type == _type &&
+        e.periode == _periode);
+    _libelle.text = Notation.intituleSuivant(_type, dejaPlanifiees.map((e) => e.libelle));
   }
 
   @override
@@ -451,7 +474,12 @@ class _FormulaireEvaluationState extends State<_FormulaireEvaluation> {
         DropdownButtonFormField<int>(
           initialValue: _matiereId,
           isExpanded: true,
-          onChanged: _envoi ? null : (id) => setState(() => _matiereId = id),
+          onChanged: _envoi
+              ? null
+              : (id) => setState(() {
+                    _matiereId = id;
+                    _proposerIntitule();
+                  }),
           items: widget.matieres
               .map((m) => DropdownMenuItem(
                     value: m.id,
@@ -465,8 +493,13 @@ class _FormulaireEvaluationState extends State<_FormulaireEvaluation> {
         TextField(
           controller: _libelle,
           textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: 'Devoir n°1'),
+          // Vider le champ rend la main à la proposition automatique.
+          onChanged: (texte) => setState(() {
+            _intituleAuto = texte.trim().isEmpty;
+            if (_intituleAuto) _proposerIntitule();
+          }),
+          decoration: const InputDecoration(
+              hintText: 'Devoir 1', helperText: 'Rempli selon la nature, modifiable'),
         ),
         const SizedBox(height: Espaces.lg),
         const EtiquetteChamp('Nature'),
@@ -548,7 +581,12 @@ class _FormulaireEvaluationState extends State<_FormulaireEvaluation> {
                   DropdownButtonFormField<PeriodeScolaire>(
                     initialValue: _periode,
                     isExpanded: true,
-                    onChanged: _envoi ? null : (p) => setState(() => _periode = p ?? _periode),
+                    onChanged: _envoi
+                        ? null
+                        : (p) => setState(() {
+                              _periode = p ?? _periode;
+                              _proposerIntitule();
+                            }),
                     items: PeriodeScolaire.values
                         .map((p) => DropdownMenuItem(value: p, child: Text(p.libelle)))
                         .toList(),
@@ -619,7 +657,10 @@ class _FormulaireEvaluationState extends State<_FormulaireEvaluation> {
   Widget _puceType(TypeEvaluation type) {
     final actif = _type == type;
     return GestureDetector(
-      onTap: () => setState(() => _type = type),
+      onTap: () => setState(() {
+        _type = type;
+        _proposerIntitule();
+      }),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),

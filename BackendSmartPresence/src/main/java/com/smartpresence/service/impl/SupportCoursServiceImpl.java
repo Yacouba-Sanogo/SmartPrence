@@ -194,7 +194,7 @@ public class SupportCoursServiceImpl implements SupportCoursService {
             if (etudiant.isActif() && etudiant.getUtilisateur() != null) {
                 notificationService.createNotification(etudiant.getUtilisateur().getId(),
                         TypeNotification.INFORMATION, "Nouveau support — " + s.getMatiere().getLibelle(),
-                        s.getTitre());
+                        s.getTitre(), com.smartpresence.constants.CibleNotification.SUPPORTS);
             }
         }
     }

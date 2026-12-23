@@ -11,8 +11,9 @@ import 'signalements_screen.dart';
 
 /// Cadre de navigation de l'enseignant.
 ///
-/// Cinq onglets qui suivent le déroulé réel d'une journée : ce que j'assure, qui je
-/// vois, comment s'est passé mon mois, ce que j'ai signalé, qui je suis. L'application
+/// Cinq onglets : d'abord le bilan de mon activité (relevés du lecteur, séances à
+/// déclarer), puis qui je vois, ce que j'assure aujourd'hui, ce que j'ai signalé, qui
+/// je suis. L'application
 /// mobile ne sert pas à administrer — les emplois du temps, la validation des notes et
 /// la gestion des comptes restent du ressort de l'administration.
 class ShellEnseignant extends StatefulWidget {
@@ -35,9 +36,9 @@ class _ShellEnseignantState extends State<ShellEnseignant> {
       body: IndexedStack(
         index: _onglet,
         children: [
-          SeancesScreen(auth: widget.auth),
-          ClassesScreen(auth: widget.auth),
           ActiviteScreen(auth: widget.auth),
+          ClassesScreen(auth: widget.auth),
+          SeancesScreen(auth: widget.auth),
           SignalementsScreen(auth: widget.auth),
           ProfilScreen(auth: widget.auth),
         ],
@@ -47,9 +48,9 @@ class _ShellEnseignantState extends State<ShellEnseignant> {
         surSelection: (index) => setState(() => _onglet = index),
         onglets: const [
           Onglet(
-            icone: Icons.today_outlined,
-            iconeActive: Icons.today_rounded,
-            libelle: 'Journée',
+            icone: Icons.insights_outlined,
+            iconeActive: Icons.insights_rounded,
+            libelle: 'Activité',
           ),
           Onglet(
             icone: Icons.groups_outlined,
@@ -57,9 +58,9 @@ class _ShellEnseignantState extends State<ShellEnseignant> {
             libelle: 'Classes',
           ),
           Onglet(
-            icone: Icons.insights_outlined,
-            iconeActive: Icons.insights_rounded,
-            libelle: 'Activité',
+            icone: Icons.today_outlined,
+            iconeActive: Icons.today_rounded,
+            libelle: 'Journée',
           ),
           Onglet(
             icone: Icons.flag_outlined,

@@ -172,6 +172,10 @@ class _AccueilEtudiantScreenState extends State<AccueilEtudiantScreen> {
       ),
       builder: (feuille) => FeuilleNotifications(
         notifications: _notifications,
+        surOuvrir: (n) {
+          Navigator.pop(feuille);
+          _ouvrirNotification(n);
+        },
         surToutLire: () async {
           Navigator.pop(feuille);
           try {
@@ -185,6 +189,41 @@ class _AccueilEtudiantScreenState extends State<AccueilEtudiantScreen> {
         },
       ),
     );
+  }
+
+  /// Ouvre l'écran dont parle la notification, et la marque lue au passage.
+  ///
+  /// Sans destination (une annonce), on ouvre la liste : son texte s'y lit en entier.
+  Future<void> _ouvrirNotification(Annonce notification) async {
+    final cible = notification.cible;
+    if (cible == null) {
+      await _ouvrirNotifications();
+      return;
+    }
+
+    if (!notification.lue) {
+      setState(() => _notifications = [
+            for (final n in _notifications) n.id == notification.id ? n.commeLue() : n,
+          ]);
+      // Sans attendre : la navigation ne dépend pas de la réponse, et un échec se
+      // corrige au prochain rafraîchissement.
+      _service.marquerLue(notification.id).catchError((_) {});
+    }
+
+    switch (cible) {
+      case CibleNotification.supports:
+        await Navigator.of(context).push<void>(
+          routeDouce<void>((_) => SupportsEtudiantScreen(auth: widget.auth)),
+        );
+      case CibleNotification.bibliotheque:
+        await Navigator.of(context).push<void>(
+          routeDouce<void>((_) => BibliothequeScreen(auth: widget.auth)),
+        );
+      case CibleNotification.notes:
+        widget.surNaviguer?.call(OngletsEtudiant.notes);
+      case CibleNotification.emploiDuTemps:
+        widget.surNaviguer?.call(OngletsEtudiant.emploiDuTemps);
+    }
   }
 
   List<Widget> _contenu() {
@@ -209,7 +248,7 @@ class _AccueilEtudiantScreenState extends State<AccueilEtudiantScreen> {
         action: _notifications.isEmpty ? null : 'Voir tout',
         surAction: _ouvrirNotifications,
       ),
-      ActiviteRecente(notifications: _notifications, surTap: _ouvrirNotifications),
+      ActiviteRecente(notifications: _notifications, surOuvrir: _ouvrirNotification),
       const SizedBox(height: Espaces.lg + 2),
       _derniersReleves(),
     ];

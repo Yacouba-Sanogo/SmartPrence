@@ -13,5 +13,7 @@ public class Notification extends BaseAuditableEntity {
  @Column(nullable=false,length=2000) private String message;
  @Column(nullable=false) private boolean lue=false;
  @Column private Instant lueLe;
+ /** Écran à ouvrir au toucher ; nul pour une simple annonce. */
+ @Enumerated(EnumType.STRING) @Column(length=20) private com.smartpresence.constants.CibleNotification cible;
  @PrePersist void id(){if(id==null)id=UUID.randomUUID();}
 }

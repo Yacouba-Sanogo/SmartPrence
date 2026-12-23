@@ -826,7 +826,7 @@ class _APropos extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Gestion de présence par empreinte digitale — École Nationale d’Économie et de Technique de Planification (ENETP).',
+            'Gestion de présence par empreinte digitale — École Normale d’Enseignement Technique et Professionnel (ENETP).',
             style: Typo.corpsAttenue.copyWith(fontSize: 12.5),
           ),
         ],

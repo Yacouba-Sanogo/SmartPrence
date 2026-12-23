@@ -98,6 +98,10 @@ class _NotesClasseScreenState extends State<NotesClasseScreen> {
       matieres: _matieres,
       etudiantPreselectionne: etudiant,
       noteExistante: note,
+      notesDeLaClasse: _notes,
+      // Sous un filtre, seules les notes de cette matière sont chargées : on la
+      // propose d'office, et la numérotation des intitulés reste juste.
+      matierePreselectionnee: _filtreMatiere,
     );
 
     if (enregistre && mounted) {

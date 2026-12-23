@@ -123,7 +123,7 @@ public class ReclamationServiceImpl implements ReclamationService {
             notificationService.createNotification(etudiant.getUtilisateur().getId(), TypeNotification.INFORMATION,
                     reponse.accepter() ? "Réclamation acceptée" : "Réclamation rejetée",
                     note.getMatiere().getLibelle() + " — " + note.getLibelle() + " : "
-                            + traitee.getReponse());
+                            + traitee.getReponse(), com.smartpresence.constants.CibleNotification.NOTES);
         }
         return versReponse(traitee);
     }

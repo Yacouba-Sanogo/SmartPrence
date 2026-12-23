@@ -190,7 +190,8 @@ public class BibliothequeServiceImpl implements BibliothequeService {
         notifications.createNotification(doc.getDeposeParId(), TypeNotification.INFORMATION,
                 accepte ? "Document publié" : "Document refusé",
                 accepte ? "« " + doc.getTitre() + " » est maintenant dans la bibliothèque."
-                        : "« " + doc.getTitre() + " » n'a pas été retenu : " + motif);
+                        : "« " + doc.getTitre() + " » n'a pas été retenu : " + motif,
+                com.smartpresence.constants.CibleNotification.BIBLIOTHEQUE);
         return versReponse(doc);
     }
 
@@ -426,7 +427,8 @@ public class BibliothequeServiceImpl implements BibliothequeService {
 
     private void prevenir(Etudiant etudiant, TypeNotification type, String titre, String message) {
         if (etudiant.getUtilisateur() != null) {
-            notifications.createNotification(etudiant.getUtilisateur().getId(), type, titre, message);
+            notifications.createNotification(etudiant.getUtilisateur().getId(), type, titre, message,
+                    com.smartpresence.constants.CibleNotification.BIBLIOTHEQUE);
         }
     }
 

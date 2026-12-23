@@ -114,6 +114,10 @@ class EtudiantService {
     return donnees.map((e) => Annonce.depuisJson(e as Map<String, dynamic>)).toList();
   }
 
+  Future<void> marquerLue(String id) async {
+    await _client.patch('/notifications/$id/lue');
+  }
+
   Future<void> toutMarquerLu() async {
     await _client.patch('/notifications/lues');
   }

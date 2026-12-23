@@ -14,6 +14,10 @@ public interface NotificationService {
 
     NotificationResponse createNotification(UUID destinataireId, TypeNotification type, String titre, String message);
 
+    /** Comme {@link #createNotification(UUID, TypeNotification, String, String)}, avec l'écran à ouvrir au toucher. */
+    NotificationResponse createNotification(UUID destinataireId, TypeNotification type, String titre, String message,
+                                            com.smartpresence.constants.CibleNotification cible);
+
     /** Marque lue une notification du destinataire ; celle d'un autre est refusée. */
     void marquerCommeLue(UUID destinataireId, UUID id);
 

@@ -27,6 +27,8 @@ public class NotificationResponse {
     private TypeNotification type;
     private String titre;
     private String message;
+    /** Écran à ouvrir au toucher, ou {@code null} pour une simple lecture. */
+    private com.smartpresence.constants.CibleNotification cible;
     private boolean lue;
     private Instant lueLe;
     private Instant createdAt;

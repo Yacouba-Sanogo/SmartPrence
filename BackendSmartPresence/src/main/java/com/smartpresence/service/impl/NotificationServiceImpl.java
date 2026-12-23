@@ -1,5 +1,7 @@
 package com.smartpresence.service.impl;
 
+import com.smartpresence.constants.CibleNotification;
+
 import com.smartpresence.constants.TypeNotification;
 import com.smartpresence.dto.response.NotificationResponse;
 import com.smartpresence.constants.TypePersonnel;
@@ -51,6 +53,13 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     @Transactional
     public NotificationResponse createNotification(UUID destinataireId, TypeNotification type, String titre, String message) {
+        return createNotification(destinataireId, type, titre, message, null);
+    }
+
+    @Override
+    @Transactional
+    public NotificationResponse createNotification(UUID destinataireId, TypeNotification type, String titre, String message,
+                                                   CibleNotification cible) {
         Utilisateur destinataire = utilisateurRepository.findById(destinataireId)
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", "id", destinataireId));
 
@@ -60,6 +69,7 @@ public class NotificationServiceImpl implements NotificationService {
         notification.setTitre(titre);
         notification.setMessage(message);
         notification.setLue(false);
+        notification.setCible(cible);
 
         return notificationMapper.toResponse(notificationRepository.save(notification));
     }

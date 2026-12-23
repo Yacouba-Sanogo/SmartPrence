@@ -18,9 +18,9 @@ import 'logo_enetp.dart';
 
 /// En-tête de l'accueil étudiant, volontairement sobre.
 ///
-/// Trois lignes seulement : l'école et la cloche, la personne, le dernier passage. La photo
-/// du bâtiment reste en fond, discrète ; rien d'autre ne s'y ajoute. Les coins bas arrondis
-/// ferment le bloc sans chevaucher le contenu.
+/// Une barre et deux lignes : le logo à gauche, la cloche et la photo à droite (la photo
+/// mène au profil) ; puis le prénom et la classe ; enfin le dernier passage. Le logo porte
+/// déjà le nom de l'école : on ne le réécrit pas, l'en-tête respire.
 class EnteteAccueil extends StatelessWidget {
   const EnteteAccueil({
     super.key,
@@ -43,6 +43,7 @@ class EnteteAccueil extends StatelessWidget {
   Widget build(BuildContext context) {
     final haut = MediaQuery.of(context).padding.top;
     final classe = profil?.classeLibelle ?? profil?.classeCode;
+    final prenom = profil?.prenom.trim() ?? '';
 
     return ProtegeCouleurs(
       child: Container(
@@ -59,65 +60,45 @@ class EnteteAccueil extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(Espaces.lg + 2, haut + Espaces.sm + 2, Espaces.lg + 2, Espaces.lg),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const LogoEnetp(taille: 28, plaque: true),
-                      const SizedBox(width: Espaces.md),
-                      Expanded(
-                        // Le logo porte déjà le sigle ENETP : on n'écrit que le nom complet.
-                        child: Text('École Nationale d’Économie et de\nTechnique de Planification',
-                            style: Typo.legende.copyWith(color: Colors.white, fontSize: 10.5, height: 1.25, fontWeight: FontWeight.w600)),
-                      ),
+                      const LogoEnetp(taille: 34, plaque: true),
+                      const Spacer(),
                       _BoutonCloche(nonLues: nonLues, surTap: surNotifications),
-                    ],
-                  ),
-                  const SizedBox(height: Espaces.md),
-                  Row(
-                    children: [
-                      GestureDetector(
-                        onTap: surProfil,
-                        child: ListenableBuilder(
-                          listenable: ContexteApp.of(context).photo,
-                          builder: (context, _) => AvatarProfil(
-                            initiales: profil?.initiales ?? '?',
-                            octets: ContexteApp.of(context).photo.octets,
-                            taille: 50,
+                      const SizedBox(width: Espaces.sm),
+                      Semantics(
+                        button: true,
+                        label: 'Mon profil',
+                        child: GestureDetector(
+                          onTap: surProfil,
+                          child: ListenableBuilder(
+                            listenable: ContexteApp.of(context).photo,
+                            builder: (context, _) => AvatarProfil(
+                              initiales: profil?.initiales ?? '?',
+                              octets: ContexteApp.of(context).photo.octets,
+                              taille: 40,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: Espaces.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text('Bonjour,',
-                                style: Typo.legende.copyWith(color: Colors.white.withValues(alpha: 0.8), fontSize: 12)),
-                            Text(
-                              profil?.nomComplet.isNotEmpty == true ? profil!.nomComplet : 'Étudiant',
-                              style: Typo.titreEcran.copyWith(color: Colors.white, fontSize: 19, height: 1.15),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (classe != null)
-                              Row(
-                                children: [
-                                  Icon(Icons.school_rounded, size: 14, color: Colors.white.withValues(alpha: 0.9)),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(classe,
-                                        style: Typo.legende.copyWith(color: Colors.white, fontSize: 11.5),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                      ),
                     ],
                   ),
+                  const SizedBox(height: Espaces.md + 2),
+                  Text(
+                    prenom.isEmpty ? 'Bonjour' : 'Bonjour, $prenom',
+                    style: Typo.titreEcran.copyWith(color: Colors.white, fontSize: 21, height: 1.15),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (classe != null) ...[
+                    const SizedBox(height: 3),
+                    Text(classe,
+                        style: Typo.legende.copyWith(color: Colors.white.withValues(alpha: 0.82), fontSize: 12),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                  ],
                   const SizedBox(height: Espaces.md),
                   passage,
                 ],
@@ -617,11 +598,14 @@ class TitreSection extends StatelessWidget {
 }
 
 /// Activité récente : les dernières notifications, avec leur ancienneté.
+///
+/// Toucher une ligne ouvre ce dont elle parle (le support, la note, la bibliothèque) ;
+/// une annonce sans destination ouvre la liste, où son texte se lit en entier.
 class ActiviteRecente extends StatelessWidget {
-  const ActiviteRecente({super.key, required this.notifications, this.surTap});
+  const ActiviteRecente({super.key, required this.notifications, this.surOuvrir});
 
   final List<Annonce> notifications;
-  final VoidCallback? surTap;
+  final ValueChanged<Annonce>? surOuvrir;
 
   /// « Il y a 2 heures », « Hier », « 23 oct. ».
   static String ancienne(DateTime d) {
@@ -652,7 +636,7 @@ class ActiviteRecente extends StatelessWidget {
           for (var i = 0; i < recentes.length; i++) ...[
             if (i > 0) const Divider(height: 1, thickness: 1, indent: Espaces.lg, endIndent: Espaces.lg, color: Couleurs.traitLeger),
             InkWell(
-              onTap: surTap,
+              onTap: surOuvrir == null ? null : () => surOuvrir!(recentes[i]),
               borderRadius: BorderRadius.circular(Rayons.carte),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Espaces.lg, vertical: Espaces.md),
@@ -682,6 +666,10 @@ class ActiviteRecente extends StatelessWidget {
                     ),
                     if (!recentes[i].lue)
                       Container(width: 8, height: 8, decoration: const BoxDecoration(color: Couleurs.royal500, shape: BoxShape.circle)),
+                    if (recentes[i].cible != null) ...[
+                      const SizedBox(width: Espaces.sm),
+                      const Icon(Icons.chevron_right_rounded, size: 20, color: Couleurs.encreDiscrete),
+                    ],
                   ],
                 ),
               ),
@@ -729,10 +717,13 @@ class SectionVide extends StatelessWidget {
 
 /// Feuille des notifications de l'étudiant : annonces, rappels de la bibliothèque, nouveaux supports.
 class FeuilleNotifications extends StatelessWidget {
-  const FeuilleNotifications({super.key, required this.notifications, this.surToutLire});
+  const FeuilleNotifications({super.key, required this.notifications, this.surToutLire, this.surOuvrir});
 
   final List<Annonce> notifications;
   final VoidCallback? surToutLire;
+
+  /// Ouvre l'écran d'une notification qui en a un ; les autres restent à lire ici.
+  final ValueChanged<Annonce>? surOuvrir;
 
   @override
   Widget build(BuildContext context) {
@@ -774,7 +765,12 @@ class FeuilleNotifications extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(Espaces.lg, 0, Espaces.lg, Espaces.xl),
                       itemCount: notifications.length,
                       separatorBuilder: (_, __) => const SizedBox(height: Espaces.sm),
-                      itemBuilder: (_, i) => _LigneNotification(notifications[i]),
+                      itemBuilder: (_, i) => _LigneNotification(
+                        notifications[i],
+                        surTap: notifications[i].cible == null || surOuvrir == null
+                            ? null
+                            : () => surOuvrir!(notifications[i]),
+                      ),
                     ),
             ),
           ],
@@ -785,13 +781,14 @@ class FeuilleNotifications extends StatelessWidget {
 }
 
 class _LigneNotification extends StatelessWidget {
-  const _LigneNotification(this.n);
+  const _LigneNotification(this.n, {this.surTap});
 
   final Annonce n;
+  final VoidCallback? surTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final ligne = Container(
       padding: const EdgeInsets.all(Espaces.md + 2),
       decoration: BoxDecoration(
         color: n.lue ? Couleurs.carte : Couleurs.royal50,
@@ -825,8 +822,18 @@ class _LigneNotification extends StatelessWidget {
               ],
             ),
           ),
+          if (surTap != null)
+            const Padding(
+              padding: EdgeInsets.only(left: Espaces.sm, top: 9),
+              child: Icon(Icons.chevron_right_rounded, size: 20, color: Couleurs.encreDiscrete),
+            ),
         ],
       ),
+    );
+    if (surTap == null) return ligne;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(onTap: surTap, borderRadius: BorderRadius.circular(Rayons.tuile), child: ligne),
     );
   }
 }

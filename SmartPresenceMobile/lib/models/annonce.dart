@@ -49,7 +49,35 @@ extension AffichageTypeAnnonce on TypeAnnonce {
       };
 }
 
-/// Notification ou annonce reçue par l'enseignant.
+/// Écran qu'ouvre une notification quand on la touche.
+enum CibleNotification { supports, notes, bibliotheque, emploiDuTemps }
+
+/// Cible envoyée par le serveur, ou à défaut déduite du titre : les notifications
+/// créées avant l'ajout du champ n'en portent pas, et l'étudiant les touche aussi.
+CibleNotification? cibleNotificationDepuis(String? valeur, {String titre = '', TypeAnnonce? type}) {
+  switch (valeur) {
+    case 'SUPPORTS':
+      return CibleNotification.supports;
+    case 'NOTES':
+      return CibleNotification.notes;
+    case 'BIBLIOTHEQUE':
+      return CibleNotification.bibliotheque;
+    case 'EMPLOI_DU_TEMPS':
+      return CibleNotification.emploiDuTemps;
+  }
+  final t = titre.toLowerCase();
+  if (t.startsWith('nouveau support')) return CibleNotification.supports;
+  if (t.startsWith('réclamation') || t.startsWith('note ')) return CibleNotification.notes;
+  if (t.contains('livre') || t.startsWith('document ') || t.contains('bibliothèque')) {
+    return CibleNotification.bibliotheque;
+  }
+  if (type == TypeAnnonce.seance || type == TypeAnnonce.changement) {
+    return CibleNotification.emploiDuTemps;
+  }
+  return null;
+}
+
+/// Notification ou annonce reçue par l'enseignant ou l'étudiant.
 class Annonce {
   const Annonce({
     required this.id,
@@ -58,6 +86,7 @@ class Annonce {
     required this.message,
     required this.lue,
     required this.recueLe,
+    this.cible,
   });
 
   final String id;
@@ -67,15 +96,23 @@ class Annonce {
   final bool lue;
   final DateTime recueLe;
 
-  Annonce commeLue() =>
-      Annonce(id: id, type: type, titre: titre, message: message, lue: true, recueLe: recueLe);
+  /// Écran à ouvrir au toucher ; `null` pour une annonce qui se lit sur place.
+  final CibleNotification? cible;
 
-  factory Annonce.depuisJson(Map<String, dynamic> json) => Annonce(
+  Annonce commeLue() => Annonce(
+      id: id, type: type, titre: titre, message: message, lue: true, recueLe: recueLe, cible: cible);
+
+  factory Annonce.depuisJson(Map<String, dynamic> json) {
+    final type = typeAnnonceDepuis(json['type'] as String?);
+    final titre = json['titre'] as String? ?? '';
+    return Annonce(
         id: json['id'] as String? ?? '',
-        type: typeAnnonceDepuis(json['type'] as String?),
-        titre: json['titre'] as String? ?? '',
+        type: type,
+        titre: titre,
+        cible: cibleNotificationDepuis(json['cible'] as String?, titre: titre, type: type),
         message: json['message'] as String? ?? '',
         lue: json['lue'] == true,
         recueLe: DateTime.tryParse(json['createdAt'] as String? ?? '')?.toLocal() ?? DateTime.now(),
       );
+  }
 }
