@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -74,6 +75,10 @@ public interface PresenceRepository extends JpaRepository<Presence, UUID>, JpaSp
      * @return liste des présences correspondantes
      */
     List<Presence> findByStatutAndDatePresence(StatutPresence statut, LocalDate date);
+
+    /** Indique si l'étudiant a déjà un relevé de l'un de ces statuts pour cette séance. */
+    boolean existsByEtudiantIdAndSeanceIdAndStatutIn(
+            UUID etudiantId, UUID seanceId, Collection<StatutPresence> statuts);
 
     /** Releves rattaches a une seance, pour composer sa feuille de presence. */
     List<Presence> findBySeanceId(UUID seanceId);

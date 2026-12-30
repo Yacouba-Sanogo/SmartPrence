@@ -1,6 +1,7 @@
 package com.smartpresence.service.impl;
 
 import com.smartpresence.constants.SourcePresence;
+import com.smartpresence.constants.StatutPresence;
 import com.smartpresence.constants.StatutSynchronisation;
 import com.smartpresence.constants.UsageDevice;
 import com.smartpresence.dto.request.PresenceESP32Request;
@@ -133,6 +134,11 @@ public class PresenceServiceImpl implements PresenceService {
                     duplicates++;
                     continue;
                 }
+                Seance seance = seanceDuReleve(etudiant, device, item);
+                if (dejaReleve(etudiant, seance, item)) {
+                    duplicates++;
+                    continue;
+                }
                 Presence presence = new Presence();
                 presence.setEtudiant(etudiant);
                 presence.setDevice(device);
@@ -142,7 +148,7 @@ public class PresenceServiceImpl implements PresenceService {
                 presence.setSource(SourcePresence.ESP32);
                 presence.setCreeLeDevice(item.getCreatedAt());
                 presence.setSynchroniseLe(now);
-                presence.setSeance(seanceDuReleve(etudiant, device, item));
+                presence.setSeance(seance);
                 presenceRepository.save(presence);
                 inserted++;
             } catch (ResourceNotFoundException | BusinessException ex) {
@@ -166,6 +172,30 @@ public class PresenceServiceImpl implements PresenceService {
         return SyncSummaryResponse.builder().syncId(historique.getId()).deviceId(device.getId())
                 .totalTraites(request.getPresences().size()).totalInseres(inserted)
                 .totalIgnoresDoublons(duplicates).synchronizedAt(now).build();
+    }
+
+    /** Hors cours, deux passages plus rapprochés que cela sont le même passage. */
+    private static final Duration ECART_ENTRE_PASSAGES = Duration.ofMinutes(10);
+
+    /**
+     * Indique si ce passage répète une présence déjà relevée.
+     *
+     * <p>Pendant un cours, l'étudiant est présent ou ne l'est pas : reposer le doigt ne
+     * compte pas une seconde fois, et c'est l'heure du premier relevé qui est gardée.
+     * Une absence saisie à la main n'est pas une présence, et n'empêche donc pas le relevé.
+     * Hors cours, seuls les passages rapprochés sont confondus.</p>
+     */
+    private boolean dejaReleve(Etudiant etudiant, Seance seance, PresenceItemRequest item) {
+        if (seance != null) {
+            return presenceRepository.existsByEtudiantIdAndSeanceIdAndStatutIn(
+                    etudiant.getId(), seance.getId(),
+                    List.of(StatutPresence.PRESENT, StatutPresence.RETARD));
+        }
+        return presenceRepository.findByEtudiantIdAndDatePresence(etudiant.getId(), item.getDate())
+                .stream()
+                .filter(p -> p.getSeance() == null)
+                .anyMatch(p -> Duration.between(p.getHeurePresence(), item.getHeure()).abs()
+                        .compareTo(ECART_ENTRE_PASSAGES) < 0);
     }
 
     /**

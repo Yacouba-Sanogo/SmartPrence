@@ -103,6 +103,36 @@ class IngestionEtudiantEsp32Test extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("reposer le doigt pendant le même cours ne compte qu'une présence")
+    void secondPassageDansLeMemeCours() throws Exception {
+        Decor d = preparer("ING-H");
+        synchroniser(d, d.biometricId, LocalTime.of(8, 5)).andExpect(status().isOk());
+
+        JsonNode second = donnees(synchroniser(d, d.biometricId, LocalTime.of(8, 40))
+                .andExpect(status().isOk()).andReturn());
+
+        assertThat(second.get("totalInseres").asInt()).isZero();
+        assertThat(second.get("totalIgnoresDoublons").asInt()).isEqualTo(1);
+        assertThat(premierReleve(d).get("heurePresence").asText())
+                .as("l'heure d'arrivée est celle du premier passage")
+                .startsWith("08:05");
+    }
+
+    @Test
+    @DisplayName("hors cours, seuls les passages rapprochés sont confondus")
+    void passagesHorsCours() throws Exception {
+        Decor d = preparer("ING-I");
+        synchroniser(d, d.biometricId, LocalTime.of(18, 0)).andExpect(status().isOk());
+
+        assertThat(donnees(synchroniser(d, d.biometricId, LocalTime.of(18, 1))
+                .andExpect(status().isOk()).andReturn()).get("totalIgnoresDoublons").asInt())
+                .isEqualTo(1);
+        assertThat(donnees(synchroniser(d, d.biometricId, LocalTime.of(18, 30))
+                .andExpect(status().isOk()).andReturn()).get("totalInseres").asInt())
+                .isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("une séance annulée ne capte pas les relevés")
     void seanceAnnuleeNeCaptePas() throws Exception {
         Decor d = preparer("ING-F");
