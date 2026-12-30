@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SmartPresence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="SmartPresence relève la présence à l'entrée de la salle, par empreinte digitale. L'empreinte reste dans le lecteur ; le serveur ne reçoit qu'une référence et une heure.">
+<meta property="og:title" content="SmartPresence">
+<meta property="og:description" content="La présence, établie par l'empreinte. Lecteur mural, application mobile et administration web.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta name="theme-color" content="#070f33">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="empreinte" viewBox="0 0 24 24"><path d="M5.200 6.600A9 9 0 0 1 12 3.500c2.700 0 5 1.100 6.700 3"/><path d="M3.600 12.500c.3-3.600 3.700-6.300 8.400-6.300 4.900 0 8.300 3.100 8.300 7.300 0 1.500-.1 2.500-.4 3.700"/><path d="M5 17.200c.9-1.600 1-3 1.100-4.200.2-2.500 2.600-4.200 5.900-4.200 3.500 0 5.700 2.100 5.700 5 0 2.200-.3 4-.9 5.700"/><path d="M7.300 19.600c1.300-2.300 1.500-4.400 1.500-6 0-1.400 1.300-2.300 3.200-2.300s3.100 1 3.100 2.700c0 2.700-.6 5-1.600 7"/><path d="M12 14c0 2.700-.7 5-2 7"/></symbol><symbol id="stylo" viewBox="0 0 24 24"><path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3M4 20h16"/></symbol><symbol id="carte" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v2M14 20h2M19 19h1v1"/></symbol><symbol id="agenda" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4M8.500 14.500l2 2 4-4"/></symbol><symbol id="serveur" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.500h.01M8 16.500h.01M12 7.500h4M12 16.500h4"/></symbol><symbol id="feuille" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3h6v3H9zM8.500 13l2.300 2.300L15.500 11"/></symbol><symbol id="tel" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/></symbol><symbol id="reglage" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="ecole" viewBox="0 0 24 24"><path d="M12 4L2.500 9 12 14l9.500-5z"/><path d="M6.500 11.500V16c1.600 1.600 3.400 2.300 5.500 2.300s3.900-.7 5.500-2.300v-4.500"/></symbol><symbol id="gens" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.300"/><path d="M3 20c.3-3.700 2.600-5.700 6-5.700s5.700 2 6 5.700M16 5.200a3.200 3.200 0 0 1 0 5.800M17.500 14.800c2 .7 3.200 2.400 3.500 5.200"/></symbol><symbol id="oeil" viewBox="0 0 24 24"><path d="M2.500 12C4.700 7.900 7.900 6 12 6s7.300 1.900 9.500 6c-2.200 4.100-5.400 6-9.500 6s-7.300-1.900-9.500-6z"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="livre" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7.500 4.500 4 4.700v13.600c3.500-.2 6 .3 8 1.700 2-1.400 4.500-1.900 8-1.700V4.700c-3.500-.2-6 .3-8 1.800zM12 6.500V20"/></symbol><symbol id="fleche" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="wifi" viewBox="0 0 24 24"><path d="M3 9.500c5.300-4.700 12.700-4.700 18 0M6.300 13c3.400-3 8-3 11.400 0M9.500 16.300c1.500-1.300 3.500-1.300 5 0"/><path d="M12 19.500h.01"/></symbol></svg>
+
+<header>
+  <div class="barre">
+    <a class="marque" href="#contenu"><i><svg class="ic" aria-hidden="true"><use href="#empreinte"/></svg></i>SmartPresence</a>
+    <nav aria-label="Sections">
+      <a href="#seance">Une séance</a><a href="#application">Application</a><a href="#lecteur">Lecteur</a><a href="#donnees">Données</a><a href="#roles">Rôles</a><a href="#questions">Questions</a>
+    </nav>
+    <a class="bouton petit" href="#contact">Contact</a>
+  </div>
+</header>
+
+<main id="contenu">
+<section class="hero">
+  <div class="ondes" aria-hidden="true"></div>
+  <div class="cadre">
+    <div class="accroche">
+      <h1>La présence, établie par l’empreinte</h1>
+      <p>Un doigt posé à l’entrée de la salle, et le passage est daté. L’enseignant commence son cours sans faire l’appel ; chacun retrouve ses relevés sur son téléphone.</p>
+      <div class="actions">
+        <button class="bouton" id="poser" type="button"><svg class="ic" aria-hidden="true"><use href="#empreinte"/></svg>Poser un doigt</button>
+        <a class="bouton clair" href="#application">Voir l’application<svg class="ic" aria-hidden="true"><use href="#fleche"/></svg></a>
+      </div>
+    </div>
+    <div class="scene">
+      <canvas id="lecteur3d" aria-hidden="true"></canvas>
+      <img class="secours" src="images/lecteur-secours.webp" alt="Lecteur mural SmartPresence">
+    </div>
+    <div class="recu">
+      <div class="recu-tete"><h2>Côté serveur</h2><button id="reseau" type="button" role="switch" aria-checked="true"><span>Réseau</span><i></i></button></div>
+      <ol id="journal" aria-live="polite"></ol>
+      <p id="etat">Il reçoit une référence et une heure, puis retrouve le nom.</p>
+      <small>Démonstration, noms d’exemple.</small>
+    </div>
+  </div>
+</section>
+
+<section class="bande fraude">
+  <h2>Pour pointer à la place d’un absent, il faut…</h2>
+  <div class="cartes4">
+    <article><svg class="ic" aria-hidden="true"><use href="#stylo"/></svg><p>Feuille d’émargement</p><b>un stylo</b></article>
+    <article><svg class="ic" aria-hidden="true"><use href="#carte"/></svg><p>Carte RFID</p><b>sa carte</b></article>
+    <article><svg class="ic" aria-hidden="true"><use href="#qr"/></svg><p>QR code</p><b>une photo du code</b></article>
+    <article class="nous"><svg class="ic" aria-hidden="true"><use href="#empreinte"/></svg><p>SmartPresence</p><b>son doigt</b></article>
+  </div>
+</section>
+
+<section class="bande seance" id="seance">
+  <h2>Une séance, du planning au relevé</h2>
+  <ol><li><i><svg class="ic" aria-hidden="true"><use href="#agenda"/></svg></i><h3>La scolarité planifie</h3><p>Classe, matière, enseignant, salle. Un créneau déjà occupé est refusé.</p></li><li><i><svg class="ic" aria-hidden="true"><use href="#empreinte"/></svg></i><h3>L’étudiant pose le doigt</h3><p>Le lecteur écrit le passage dans sa mémoire, puis l’envoie.</p></li><li><i><svg class="ic" aria-hidden="true"><use href="#serveur"/></svg></i><h3>Le serveur rattache</h3><p>Il retrouve la bonne séance et compte l’étudiant présent ou en retard.</p></li><li><i><svg class="ic" aria-hidden="true"><use href="#feuille"/></svg></i><h3>L’enseignant contrôle</h3><p>Il vérifie la feuille sur son téléphone, corrige si besoin, clôt la séance.</p></li><li><i><svg class="ic" aria-hidden="true"><use href="#tel"/></svg></i><h3>L’étudiant consulte</h3><p>Il voit sa présence et justifie une absence depuis l’application.</p></li></ol>
+</section>
+
+<section class="bande appli" id="application">
+  <div class="centre"><h2>Toute la scolarité dans la poche</h2><p>Chacun n’y voit que ses propres classes et ses propres données.</p></div>
+  <div class="carrousel" id="carrousel">
+    <button type="button" aria-label="Emploi du temps"><img src="images/app-cours.webp" width="600" height="1298" alt="Écran Emploi du temps de l’application" data-t="Emploi du temps" data-p="La semaine, avec la salle et la durée de chaque cours."></button><button type="button" aria-label="Relevés"><img src="images/app-releves.webp" width="600" height="1298" alt="Écran Relevés de l’application" data-t="Relevés" data-p="Chaque passage, à la minute près."></button><button type="button" aria-label="Accueil"><img src="images/app-accueil-bas.webp" width="600" height="1298" alt="Écran Accueil de l’application" data-t="Accueil" data-p="Assiduité, retards, absences et prochaine séance d’un coup d’œil."></button><button type="button" aria-label="Empreinte"><img src="images/app-empreinte.webp" width="600" height="1298" alt="Écran Empreinte de l’application" data-t="Empreinte" data-p="Un code, un lecteur, un doigt. Une seule fois."></button><button type="button" aria-label="Bibliothèque"><img src="images/app-bibliotheque.webp" width="600" height="1298" alt="Écran Bibliothèque de l’application" data-t="Bibliothèque" data-p="Mémoires, livres et sujets, à télécharger."></button>
+  </div>
+  <div class="legende" aria-live="polite"><h3 id="ecran-t">Accueil</h3><p id="ecran-p">Assiduité, retards, absences et prochaine séance d’un coup d’œil.</p></div>
+  <div class="deux">
+    <article><i><svg class="ic" aria-hidden="true"><use href="#tel"/></svg></i><div><h3>Côté étudiant</h3><p>Notes validées et bulletin, contestation d’une note, supports de cours, bibliothèque, justificatifs d’absence.</p></div></article>
+    <article><i><svg class="ic" aria-hidden="true"><use href="#livre"/></svg></i><div><h3>Côté enseignant</h3><p>Séances du jour, feuille de présence, évaluations et notes, cahier de textes, supports de cours, demandes de congé.</p></div></article>
+  </div>
+</section>
+
+<section class="bande boitier" id="lecteur">
+  <div class="vue">
+    <canvas id="ouvert3d" tabindex="0" role="img" aria-label="Modèle 3D du lecteur. Flèches gauche et droite pour le tourner."></canvas>
+    <img class="secours" src="images/lecteur-eclate.webp" loading="lazy" alt="Vue éclatée du lecteur">
+    <label class="ouvrir" for="ouverture">Fermé<input id="ouverture" type="range" min="0" max="100" value="80" aria-label="Ouvrir le boîtier">Ouvert</label>
+  </div>
+  <div>
+    <h2>Ouvrez-le, tournez-le</h2>
+    <p>C’est le modèle 3D du boîtier : deux pièces à imprimer, six vis, un câble USB. Le doigt touche directement la vitre du capteur.</p>
+    <dl><div><dt>94 × 154 mm</dt><dd>façade, 33 mm d’épaisseur</dd></div><div><dt>ESP32-S3</dt><dd>carte N16R8, Wi-Fi intégré</dd></div><div><dt>AS608</dt><dd>capteur d’empreintes optique</dd></div><div><dt>200 passages</dt><dd>gardés en mémoire hors ligne</dd></div><div><dt>OLED</dt><dd>afficheur, deux voyants, buzzer</dd></div><div><dt>DS3231</dt><dd>horloge, recalée par Internet</dd></div></dl>
+    <p class="note">Où en est le prototype : la carte et le capteur enregistrent et reconnaissent une empreinte sur banc d’essai. Il reste à imprimer le boîtier.</p>
+  </div>
+</section>
+
+<section class="bande donnees" id="donnees">
+  <div class="panneau">
+    <h2>L’empreinte ne quitte pas le lecteur</h2>
+    <div class="trajet">
+      <article class="garde"><i><svg class="ic" aria-hidden="true"><use href="#empreinte"/></svg></i><p>Dans le capteur</p><h3>Le gabarit de l’empreinte</h3><p>Il y est enregistré, il y est comparé, il y reste.</p></article>
+      <article><i><svg class="ic" aria-hidden="true"><use href="#wifi"/></svg></i><p>Sur le réseau</p><h3>Une référence et une heure</h3><p><code>ENETP-B12-007</code> ne permet pas de reconstituer une empreinte.</p></article>
+      <article><i><svg class="ic" aria-hidden="true"><use href="#serveur"/></svg></i><p>Sur le serveur</p><h3>Un nom et une séance</h3><p>Seul le serveur sait à qui correspond la référence.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="bande roles" id="roles">
+  <div class="centre"><h2>À chacun son accès</h2><p>Chaque rôle ne voit que les pages qu’il a le droit d’ouvrir.</p></div>
+  <div class="grille"><article><i><svg class="ic" aria-hidden="true"><use href="#reglage"/></svg></i><small>Web</small><h3>Administrateur</h3><p>Règle l’établissement, les accès, les salles et les lecteurs. Suit les statistiques.</p></article><article><i><svg class="ic" aria-hidden="true"><use href="#ecole"/></svg></i><small>Web</small><h3>Responsable scolarité</h3><p>Gère étudiants, classes et emploi du temps. Tranche les justificatifs, valide les notes.</p></article><article><i><svg class="ic" aria-hidden="true"><use href="#gens"/></svg></i><small>Web</small><h3>Ressources humaines</h3><p>Tient les fiches du personnel et suit les entrées et sorties du jour.</p></article><article><i><svg class="ic" aria-hidden="true"><use href="#oeil"/></svg></i><small>Web</small><h3>Superviseur</h3><p>Consulte et contrôle les présences, les lecteurs et les signalements.</p></article><article><i><svg class="ic" aria-hidden="true"><use href="#livre"/></svg></i><small>Mobile</small><h3>Enseignant</h3><p>Contrôle la feuille, note ses classes, remplit le cahier de textes.</p></article><article><i><svg class="ic" aria-hidden="true"><use href="#tel"/></svg></i><small>Mobile</small><h3>Étudiant</h3><p>Suit sa présence, ses cours et ses notes.</p></article></div>
+</section>
+
+<section class="bande questions" id="questions">
+  <h2>Questions fréquentes</h2>
+  <div>
+    <details open><summary>Que se passe-t-il si Internet est coupé ?</summary><p>Le lecteur continue. Chaque passage est écrit en mémoire avant tout envoi et n’en est retiré qu’une fois confirmé par le serveur. Au retour du réseau, tout part, et un envoi répété ne crée pas de doublon.</p></details>
+    <details><summary>Et si un doigt n’est pas reconnu ?</summary><p>L’étudiant réessaie. Si le doigt reste illisible, l’enseignant corrige sa feuille de présence depuis l’application.</p></details>
+    <details><summary>Le lecteur résiste-t-il à une fausse empreinte ?</summary><p>Nous ne le promettons pas : aucun essai normalisé n’a été mené sur ce point. Le système écarte les fraudes courantes, comme la signature par un camarade ou la carte prêtée.</p></details>
+    <details><summary>Qui décide qu’un étudiant est en retard ?</summary><p>Le serveur. Le lecteur constate seulement un passage à une heure donnée ; il ne connaît pas l’emploi du temps.</p></details>
+    <details><summary>Le personnel peut-il aussi pointer ?</summary><p>Oui. Un lecteur peut être réservé au personnel ; le serveur déduit alors les entrées et les sorties.</p></details>
+  </div>
+</section>
+
+<section class="bande fin" id="contact">
+  <div class="projet">
+    <h2>Conçu et développé à l’ENETP</h2>
+    <p>SmartPresence est le projet de mémoire de Master en électronique de Yacouba Sanogo, à l’École Normale d’Enseignement Technique et Professionnel de Bamako.</p>
+    <a class="bouton" href="mailto:jacouba2@gmail.com?subject=SmartPresence">Nous écrire<svg class="ic" aria-hidden="true"><use href="#fleche"/></svg></a>
+    <a class="adresse" href="mailto:jacouba2@gmail.com">jacouba2@gmail.com</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="pied">
+    <div class="pied-marque">
+      <a class="marque" href="#contenu"><i><svg class="ic" aria-hidden="true"><use href="#empreinte"/></svg></i>SmartPresence</a>
+      <p>La présence relevée par empreinte digitale, à l’entrée de la salle.</p>
+    </div>
+    <div>
+      <h2>Découvrir</h2>
+      <ul><li><a href="#seance">Une séance</a></li><li><a href="#application">L’application</a></li><li><a href="#lecteur">Le lecteur</a></li></ul>
+    </div>
+    <div>
+      <h2>Comprendre</h2>
+      <ul><li><a href="#donnees">Vos données</a></li><li><a href="#roles">Les rôles</a></li><li><a href="#questions">Questions fréquentes</a></li></ul>
+    </div>
+    <div>
+      <h2>Contact</h2>
+      <ul><li><a href="mailto:jacouba2@gmail.com">jacouba2@gmail.com</a></li><li>Bamako, Mali</li></ul>
+    </div>
+  </div>
+  <div class="pied-bas">
+    <img src="images/logo-enetp.webp" width="48" height="48" alt="Logo de l’ENETP">
+    <p>École Normale d’Enseignement Technique et Professionnel</p>
+    <p>© 2026 Yacouba Sanogo</p>
+  </div>
+</footer>
+
+<script src="lecteur3d.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

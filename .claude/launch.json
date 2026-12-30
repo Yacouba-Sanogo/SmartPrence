@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "site-vitrine",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5010", "--bind", "127.0.0.1", "--directory", "SiteVitrine"],
+      "port": 5010
+    },
+    {
       "name": "smartpresence-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
