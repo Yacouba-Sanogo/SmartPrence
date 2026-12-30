@@ -39,7 +39,7 @@ public class PromotionServiceImpl implements PromotionService {
     @Override
     @Transactional
     public PromotionResponse create(PromotionRequest request) {
-        if (promotionRepository.existsByCode(request.getCode())) {
+        if (promotionRepository.existsByCodeIgnoreCase(request.getCode())) {
             throw new BusinessException("Une promotion existe déjà avec le code : " + request.getCode());
         }
         Promotion promotion = promotionMapper.toEntity(request);
@@ -50,7 +50,7 @@ public class PromotionServiceImpl implements PromotionService {
     @Transactional
     public PromotionResponse update(Long id, PromotionRequest request) {
         Promotion promotion = getPromotion(id);
-        if (!promotion.getCode().equals(request.getCode()) && promotionRepository.existsByCode(request.getCode())) {
+        if (!promotion.getCode().equals(request.getCode()) && promotionRepository.existsByCodeIgnoreCase(request.getCode())) {
             throw new BusinessException("Une promotion existe déjà avec le code : " + request.getCode());
         }
         promotionMapper.updateEntityFromRequest(request, promotion);

@@ -29,6 +29,6 @@ public interface SalleRepository extends JpaRepository<Salle, Long> {
      * @param code code à vérifier
      * @return {@code true} si déjà utilisé
      */
-    boolean existsByCode(String code);
+    boolean existsByCodeIgnoreCase(String code);
 
 }

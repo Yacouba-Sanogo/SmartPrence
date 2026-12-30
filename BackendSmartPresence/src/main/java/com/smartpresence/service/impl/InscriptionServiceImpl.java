@@ -99,7 +99,7 @@ public class InscriptionServiceImpl implements InscriptionService {
         }
         // Ceinture et bretelles : le référentiel pourrait avoir été vidé puis
         // réalimenté alors que l'étudiant existe toujours.
-        if (etudiantRepository.existsByMatricule(numero)) {
+        if (etudiantRepository.existsByMatriculeIgnoreCase(numero)) {
             throw new BusinessException(
                     "Un étudiant est déjà enregistré sous ce matricule", HttpStatus.CONFLICT);
         }
@@ -188,7 +188,7 @@ public class InscriptionServiceImpl implements InscriptionService {
         long rang = etudiantRepository.count() + 1;
         for (int essai = 0; essai < 1000; essai++, rang++) {
             String candidat = prefixe + String.format("%05d", rang);
-            if (!etudiantRepository.existsByMatricule(candidat)) {
+            if (!etudiantRepository.existsByMatriculeIgnoreCase(candidat)) {
                 return candidat;
             }
         }

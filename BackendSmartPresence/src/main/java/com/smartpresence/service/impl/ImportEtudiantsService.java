@@ -75,7 +75,7 @@ public class ImportEtudiantsService {
                 erreurs++;
                 continue;
             }
-            if (etudiantRepository.existsByMatricule(matricule)) {
+            if (etudiantRepository.existsByMatriculeIgnoreCase(matricule)) {
                 lignes.add(new ImportEtudiantsResponse.Ligne(indice, matricule, nom, prenom, "IGNORE",
                         "Déjà inscrit"));
                 ignorees++;

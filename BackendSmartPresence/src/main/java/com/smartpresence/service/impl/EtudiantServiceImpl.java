@@ -211,7 +211,7 @@ public class EtudiantServiceImpl implements EtudiantService {
         return etudiant.getMatricule().trim().toLowerCase() + "@" + domaineEtudiants;
     }
     private void assertIdentifiersAvailable(EtudiantRequest request, Etudiant current) {
-        if ((current == null || !current.getMatricule().equals(request.getMatricule())) && etudiantRepository.existsByMatricule(request.getMatricule())) throw new BusinessException("Un étudiant existe déjà avec ce matricule");
+        if ((current == null || !current.getMatricule().equals(request.getMatricule())) && etudiantRepository.existsByMatriculeIgnoreCase(request.getMatricule())) throw new BusinessException("Un étudiant existe déjà avec ce matricule");
         // Un biometricId absent est desormais legitime : l'unicite ne s'applique
         // qu'aux valeurs reellement renseignees.
         String biometrique = request.getBiometricId();

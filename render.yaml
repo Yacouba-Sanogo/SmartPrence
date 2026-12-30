@@ -8,8 +8,8 @@
 # « sync: false » sont demandées au moment de la création du
 # service, puis conservées par Render.
 #
-# La base de données n'y figure pas : Render ne propose pas de
-# MySQL managé, elle est donc hébergée ailleurs et fournie par
+# La base de données n'y figure pas : c'est un PostgreSQL hébergé
+# ailleurs (Aiven), fourni par
 # la seule variable DB_URL (cf. docs/DEPLOIEMENT_RENDER.md).
 #============================================================
 
@@ -37,7 +37,8 @@ services:
     autoDeploy: true
 
     envVars:
-      # jdbc:mysql://<hote>:<port>/<base>?sslMode=REQUIRED&serverTimezone=UTC
+      # SANS le préfixe « jdbc: », ajouté par application.yml :
+      # postgresql://<hote>:<port>/<base>?sslmode=require
       - key: DB_URL
         sync: false
       - key: DB_USERNAME

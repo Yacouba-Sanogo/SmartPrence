@@ -69,7 +69,7 @@ public class ClasseServiceImpl implements ClasseService {
     @Override
     @Transactional
     public ClasseResponse create(ClasseRequest request) {
-        if (classeRepository.existsByCode(request.getCode())) {
+        if (classeRepository.existsByCodeIgnoreCase(request.getCode())) {
             throw new BusinessException("Une classe existe déjà avec le code : " + request.getCode());
         }
         Classe classe = classeMapper.toEntity(request);
@@ -84,7 +84,7 @@ public class ClasseServiceImpl implements ClasseService {
     @Transactional
     public ClasseResponse update(Long id, ClasseRequest request) {
         Classe classe = getClasse(id);
-        if (!classe.getCode().equals(request.getCode()) && classeRepository.existsByCode(request.getCode())) {
+        if (!classe.getCode().equals(request.getCode()) && classeRepository.existsByCodeIgnoreCase(request.getCode())) {
             throw new BusinessException("Une classe existe déjà avec le code : " + request.getCode());
         }
         classeMapper.updateEntityFromRequest(request, classe);

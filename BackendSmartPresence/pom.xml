@@ -79,6 +79,14 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- ===================== Pilote PostgreSQL ===================== -->
+        <!-- Base de production ; MySQL reste celle du poste. DB_URL choisit. -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- ===================== JWT (jjwt) ===================== -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>

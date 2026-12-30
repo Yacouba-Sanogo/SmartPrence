@@ -39,7 +39,7 @@ public class SalleServiceImpl implements SalleService {
     @Override
     @Transactional
     public SalleResponse create(SalleRequest request) {
-        if (salleRepository.existsByCode(request.getCode())) {
+        if (salleRepository.existsByCodeIgnoreCase(request.getCode())) {
             throw new BusinessException("Une salle existe déjà avec le code : " + request.getCode());
         }
         Salle salle = salleMapper.toEntity(request);
@@ -50,7 +50,7 @@ public class SalleServiceImpl implements SalleService {
     @Transactional
     public SalleResponse update(Long id, SalleRequest request) {
         Salle salle = getSalle(id);
-        if (!salle.getCode().equals(request.getCode()) && salleRepository.existsByCode(request.getCode())) {
+        if (!salle.getCode().equals(request.getCode()) && salleRepository.existsByCodeIgnoreCase(request.getCode())) {
             throw new BusinessException("Une salle existe déjà avec le code : " + request.getCode());
         }
         salleMapper.updateEntityFromRequest(request, salle);

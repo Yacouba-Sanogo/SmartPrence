@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface MatiereRepository extends JpaRepository<Matiere, Long> {
 
-    boolean existsByCode(String code);
+    boolean existsByCodeIgnoreCase(String code);
 
     /** ECUE d'un ensemble d'UE — le détail d'un relevé de semestre. */
     List<Matiere> findByUniteEnseignementIdInOrderByCodeAsc(List<Long> uniteIds);

@@ -22,7 +22,7 @@ public interface PersonnelRepository extends JpaRepository<Personnel, UUID> {
     Optional<Personnel> findByUtilisateurId(UUID utilisateurId);
 
 
-    boolean existsByMatricule(String matricule);
+    boolean existsByMatriculeIgnoreCase(String matricule);
 
     /**
      * Résout l'agent correspondant à une référence biométrique.

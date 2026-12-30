@@ -70,7 +70,7 @@ public class AcademicServiceImpl implements AcademicService {
     @Override
     @Transactional
     public MatiereResponse createMatiere(MatiereRequest request) {
-        if (matiereRepository.existsByCode(request.getCode())) {
+        if (matiereRepository.existsByCodeIgnoreCase(request.getCode())) {
             throw new BusinessException("Ce code matière existe déjà", HttpStatus.CONFLICT);
         }
         Matiere matiere = new Matiere();
@@ -83,7 +83,7 @@ public class AcademicServiceImpl implements AcademicService {
     public MatiereResponse updateMatiere(Long id, MatiereRequest request) {
         Matiere matiere = matiere(id);
         if (!matiere.getCode().equals(request.getCode())
-                && matiereRepository.existsByCode(request.getCode())) {
+                && matiereRepository.existsByCodeIgnoreCase(request.getCode())) {
             throw new BusinessException("Ce code matière existe déjà", HttpStatus.CONFLICT);
         }
         appliquer(matiere, request);

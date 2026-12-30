@@ -11,6 +11,10 @@
 # comme H2 ne l'aurait jamais révélé : elle aurait donné des tests
 # verts sur un système non fonctionnel.
 #
+# La production utilise PostgreSQL. Pour y rejouer les mêmes tests, fournir
+# SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME et
+# SPRING_DATASOURCE_PASSWORD : ces variables l'emportent sur ce fichier.
+#
 # Prérequis : un serveur MySQL joignable. Le schéma est créé
 # automatiquement (createDatabaseIfNotExist).
 #====================================================================
@@ -20,7 +24,6 @@ spring:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${TEST_DB_NAME:smartpresence_test}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:Yacouba@2026}
-    driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
@@ -29,7 +32,6 @@ spring:
       ddl-auto: create-drop
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
         format_sql: false
         type:
           preferred_uuid_jdbc_type: CHAR

@@ -54,7 +54,7 @@ public interface EtudiantRepository extends JpaRepository<Etudiant, UUID> {
      * @param matricule matricule à vérifier
      * @return {@code true} si déjà utilisé
      */
-    boolean existsByMatricule(String matricule);
+    boolean existsByMatriculeIgnoreCase(String matricule);
 
     /**
      * Indique si une référence logique biométrique est déjà attribuée.

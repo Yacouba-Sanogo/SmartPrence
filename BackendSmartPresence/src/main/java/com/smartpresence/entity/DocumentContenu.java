@@ -6,7 +6,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
@@ -22,5 +21,6 @@ import java.util.UUID;
 public class DocumentContenu {
     @Id @Column(length = 36) private UUID id;
     @MapsId @OneToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "id") private DocumentBibliotheque document;
-    @Lob @Column(nullable = false, columnDefinition = "longblob") private byte[] octets;
+    /** La longueur, et non un type SQL, donne « longblob » sous MySQL et « bytea » sous PostgreSQL. */
+    @Column(nullable = false, length = 26_214_400) private byte[] octets;
 }

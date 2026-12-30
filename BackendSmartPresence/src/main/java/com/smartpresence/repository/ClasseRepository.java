@@ -58,7 +58,7 @@ public interface ClasseRepository extends JpaRepository<Classe, Long> {
      * @param code code à vérifier
      * @return {@code true} si déjà utilisé
      */
-    boolean existsByCode(String code);
+    boolean existsByCodeIgnoreCase(String code);
 
     /**
      * Liste les classes appartenant à une promotion donnée.

@@ -86,7 +86,7 @@ public class PersonnelServiceImpl implements PersonnelService {
     @Override
     @Transactional
     public PersonnelResponse create(PersonnelRequest request) {
-        if (personnelRepository.existsByMatricule(request.getMatricule())) {
+        if (personnelRepository.existsByMatriculeIgnoreCase(request.getMatricule())) {
             throw new BusinessException(
                     "Un agent existe déjà avec le matricule : " + request.getMatricule(), HttpStatus.CONFLICT);
         }
@@ -100,7 +100,7 @@ public class PersonnelServiceImpl implements PersonnelService {
     public PersonnelResponse update(UUID id, PersonnelRequest request) {
         Personnel personnel = getPersonnel(id);
         if (!personnel.getMatricule().equals(request.getMatricule())
-                && personnelRepository.existsByMatricule(request.getMatricule())) {
+                && personnelRepository.existsByMatriculeIgnoreCase(request.getMatricule())) {
             throw new BusinessException(
                     "Un agent existe déjà avec le matricule : " + request.getMatricule(), HttpStatus.CONFLICT);
         }

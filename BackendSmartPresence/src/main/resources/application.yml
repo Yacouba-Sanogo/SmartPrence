@@ -21,7 +21,7 @@ spring:
     name: BackendSmartPresence
 
   #---------------------------------------------------------------
-  # Persistance — MySQL + Hibernate / JPA
+  # Persistance — MySQL ou PostgreSQL + Hibernate / JPA
   #---------------------------------------------------------------
   datasource:
     # En production, la base est managée : TLS obligatoire et schéma déjà créé.
@@ -32,7 +32,8 @@ spring:
     # ⚠️ Ne jamais committer de mot de passe réel. Fournir DB_PASSWORD via
     #    variable d'environnement (ou un application-local.yml ignoré par git).
     password: ${DB_PASSWORD}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    # Ni pilote ni dialecte imposés : Spring et Hibernate les déduisent de l'URL
+    # (jdbc:mysql:… sur le poste, jdbc:postgresql:… en production).
 
   jpa:
     # Hibernate génère/maintient le schéma. En développement, 'update' crée les
@@ -42,7 +43,6 @@ spring:
       ddl-auto: update
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
         #-----------------------------------------------------------
         # Représentation des identifiants UUID en base : CHAR(36).

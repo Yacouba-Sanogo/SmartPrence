@@ -6,44 +6,43 @@ frontend, l'application mobile et le lecteur ESP32.
 
 ---
 
-## 0. Le point qui décide de tout : la base de données
+## 0. La base de données : PostgreSQL en production, MySQL sur le poste
 
-**Render n'héberge pas de MySQL.** Sa base managée est PostgreSQL uniquement.
-Deux chemins s'ouvrent donc :
+Aiven a supprimé son offre MySQL gratuite (constaté le 30/12/2026). Le backend accepte
+désormais les deux bases : **`DB_URL` choisit**, le pilote et le dialecte s'en déduisent.
 
-| Chemin | Ce qu'il implique | Verdict |
-|---|---|---|
-| **Garder MySQL**, hébergé chez un autre fournisseur | Aucune ligne de code à changer : seule `DB_URL` pointe ailleurs | **Recommandé** — le mémoire décrit une architecture MySQL |
-| Migrer vers PostgreSQL (base Render) | Changer le pilote, le dialecte, revalider tout le schéma | À éviter en fin de projet |
+| Environnement | Base |
+|---|---|
+| Poste de développement (profil `local`) | MySQL |
+| Render | PostgreSQL (Aiven, plan gratuit) |
 
-Le code n'utilise ni requête native ni `columnDefinition` : la migration
-PostgreSQL serait techniquement faisable, mais elle rouvrirait la question du
-mapping des UUID — précisément le piège qui avait déjà coûté une panne
-silencieuse. On garde MySQL.
+La suite de tests complète passe sur les deux. Deux différences à garder en tête :
+
+- **Casse.** PostgreSQL distingue majuscules et minuscules, MySQL non. Toute nouvelle
+  recherche par e-mail, code ou matricule doit l'ignorer explicitement.
+- **Énumérations.** PostgreSQL les protège par des contraintes `..._check` que
+  `ddl-auto: update` ne met pas à jour. Ajouter une valeur à une énumération Java impose de
+  supprimer la contrainte de la colonne concernée, sinon l'insertion est refusée.
 
 ---
 
-## 1. Créer la base MySQL managée (≈ 5 min)
+## 1. Préparer la base PostgreSQL (≈ 5 min)
 
-Fournisseur conseillé : **Aiven** (plan gratuit, MySQL 8, TLS obligatoire).
-Alternative : **Alwaysdata** (100 Mo gratuits, hébergeur français).
-
-1. Créer un compte sur `aiven.io`.
-2. *Create service* → **MySQL** → plan **Free** → région européenne
-   (prendre la même zone que Render : Francfort ou Paris).
-3. Attendre que le service passe en *Running*, puis relever dans l'onglet
-   *Connection information* : **Host**, **Port**, **User**, **Password**,
-   **Database name** (souvent `defaultdb`).
-4. En déduire l'URL JDBC :
+1. Sur `console.aiven.io`, ouvrir le service PostgreSQL (ou en créer un, plan **Free**).
+2. Onglet *Databases* → créer une base **`smartpresence`**, distincte de `defaultdb` si le
+   service sert déjà à un autre projet.
+3. Relever **Host**, **Port**, **User** et **Password** dans *Connection information*.
+4. En déduire la valeur de `DB_URL`, **sans le préfixe `jdbc:`** (`application.yml` l'ajoute)
+   et **sans l'utilisateur ni le mot de passe** :
 
 ```
-jdbc:mysql://HOTE:PORT/BASE?sslMode=REQUIRED&serverTimezone=UTC
+postgresql://HOTE:PORT/smartpresence?sslmode=require
 ```
 
-> ⚠️ Ne pas recopier l'URL de développement : `useSSL=false` est refusé par une
-> base managée, et `createDatabaseIfNotExist=true` réclame un droit que le
-> compte fourni n'a pas. Le schéma, lui, sera créé au premier démarrage par
-> Hibernate (`ddl-auto: update`).
+> ⚠️ Ne pas coller la *Service URI* d'Aiven telle quelle : elle contient
+> `utilisateur:mot-de-passe@`, que le pilote JDBC refuse.
+
+Le schéma est créé au premier démarrage par Hibernate (`ddl-auto: update`).
 
 ---
 
@@ -100,7 +99,7 @@ réel du dépôt — les choisir plutôt que les taper évite la faute de frappe
 
 | Clé | Valeur |
 |---|---|
-| `DB_URL` | l'URL JDBC de l'étape 1 |
+| `DB_URL` | la valeur de l'étape 1, sans `jdbc:` |
 | `DB_USERNAME` | l'utilisateur de la base (`avnadmin` chez Aiven) |
 | `DB_PASSWORD` | le mot de passe de la base |
 | `JWT_SECRET` | une chaîne aléatoire d'**au moins 32 caractères** |
@@ -149,7 +148,7 @@ Swagger reste consultable sur `/api/swagger-ui.html`.
 
 | Symptôme dans les logs | Cause |
 |---|---|
-| `Communications link failure` ou `Access denied` | `DB_URL`, `DB_USERNAME` ou `DB_PASSWORD` erronés, ou `sslMode` absent |
+| `Connection refused`, `UnknownHostException` ou `password authentication failed` | base éteinte, ou `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` erronés |
 | `failed to read dockerfile: ... /src: is a directory` | le *Dockerfile Path* désigne un dossier : il doit finir par `/Dockerfile` |
 | `No open ports detected` | la variable `PORT` a été écrasée par une valeur figée |
 | `The specified key byte array is N bits which is not secure enough` | `JWT_SECRET` trop court |

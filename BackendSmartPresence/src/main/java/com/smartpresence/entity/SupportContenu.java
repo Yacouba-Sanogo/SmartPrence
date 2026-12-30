@@ -20,5 +20,6 @@ import java.util.UUID;
 public class SupportContenu {
     @Id @Column(length = 36) private UUID id;
     @MapsId @OneToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "id") private SupportCours support;
-    @Lob @Column(nullable = false, columnDefinition = "longblob") private byte[] octets;
+    /** La longueur, et non un type SQL, donne « longblob » sous MySQL et « bytea » sous PostgreSQL. */
+    @Column(nullable = false, length = 26_214_400) private byte[] octets;
 }

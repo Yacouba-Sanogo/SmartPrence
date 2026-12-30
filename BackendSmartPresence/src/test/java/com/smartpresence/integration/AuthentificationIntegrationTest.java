@@ -124,4 +124,12 @@ class AuthentificationIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(avecJeton(get("/personnels"), jetonEnseignant))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @DisplayName("L'adresse de connexion ignore la casse, quelle que soit la base")
+    void connexionIgnoreLaCasse() throws Exception {
+        // MySQL compare sans tenir compte de la casse, PostgreSQL non : sans règle
+        // explicite, ce compte serait introuvable en production seulement.
+        seConnecter("Admin.Test@SmartPresence.local", "MotDePasseDeTest2026");
+    }
 }
